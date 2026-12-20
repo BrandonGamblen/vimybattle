@@ -603,7 +603,7 @@ function panel(){const ps=$('ps');const arr=[...sel].filter(u=>u.alive);const u=
  $('status').textContent=st;$('barI').style.width=(u.digging?u.digP*100:u.ent?100:depthPct)+'%'}
 
 
-let RELAY='wss://digin-relay.WORKERSUB.workers.dev';try{const q=new URLSearchParams(location.search).get('relay');if(q)RELAY=q}catch(e){}
+let RELAY='wss://digin-relay.brandon-gamblen.workers.dev';try{const q=new URLSearchParams(location.search).get('relay');if(q)RELAY=q}catch(e){}
 const Hs=new Float32Array(H.length);let netT=0,terT=0,pingT=0,sentAlive=new Set();
 function netSend(o){if(NET&&NET.ws&&NET.ws.readyState===1)NET.ws.send(typeof o==='string'?o:JSON.stringify(o))}
 function mpStatus(t){$('mpSt').textContent=t}
