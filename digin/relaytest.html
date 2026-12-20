@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>relay test</title><pre id="o"></pre><script>
+const o=document.getElementById('o'),L=t=>o.textContent+=t+'\n',U='wss://digin-relay.brandon-gamblen.workers.dev/room/T'+Date.now();
+const a=new WebSocket(U+'?name=A');a.onmessage=e=>L('A got '+e.data);a.onerror=()=>L('A error');
+a.onopen=()=>{L('A open');const b=new WebSocket(U+'?name=B');b.onmessage=e=>L('B got '+e.data);b.onopen=()=>{L('B open');setTimeout(()=>{b.send('{"k":"c","l":[["mv",12,[1,2]]]}');a.send('ping')},400);setTimeout(()=>{b.close();setTimeout(()=>L('DONE'),800)},1500)}};
+</script>
