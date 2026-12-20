@@ -139,7 +139,7 @@ refreshGeo();
   bridges.push({x:c.x,z:cz,n:ri.n,dir:ri.dir,len,w:c.w,y})}}
 function bridgeAt(x,z){for(const b of bridges){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.n[0]+dz*b.n[1])<b.len/2&&Math.abs(dx*b.dir[0]+dz*b.dir[1])<b.w/2+.3)return b}return null}
 const terrain=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0}));scene.add(terrain);
-const WS=2,WN=N/WS,wl=[];for(let j=0;j<=WN;j++)for(let i=0;i<=WN;i++){if(i<WN)wl.push([i,j,i+1,j]);if(j<WN)wl.push([i,j,i,j+1]);if(i<WN&&j<WN)wl.push([i+1,j,i,j+1])}
+const WS=2,WN=N/WS,wl=[];for(let j=0;j<=WN;j++)for(let i=0;i<=WN;i++){if(i<WN)wl.push([i,j,i+1,j]);if(j<WN)wl.push([i,j,i,j+1]);}
 const wpos=new Float32Array(wl.length*6),wgeo=new THREE.BufferGeometry();wgeo.setAttribute('position',new THREE.BufferAttribute(wpos,3));
 function refreshWire(){let o=0;for(const[a,b,c,d]of wl)for(const[i,j]of[[a*WS,b*WS],[c*WS,d*WS]]){wpos[o++]=-W/2+i*CS;wpos[o++]=rh(idx(i,j))+.02;wpos[o++]=-W/2+j*CS}wgeo.attributes.position.needsUpdate=true}
 const PITD=new Uint8Array(CN*CN),PITTEX=new THREE.DataTexture(PITD,CN,CN,THREE.LuminanceFormat);PITTEX.magFilter=PITTEX.minFilter=THREE.NearestFilter;PITTEX.needsUpdate=true;const PITU={pitTex:{value:PITTEX}};
