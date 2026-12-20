@@ -168,7 +168,7 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
  const L0=new Set(),TOP=new Map(),k2=(i,j)=>i*CK+j,F=(i,j)=>TLEV.has(k2(i,j))?TLEV.get(k2(i,j)):lvAt(i,j);
  const addSeg=(a,b)=>{const[i0,j0]=cellOf(a.x,a.z),[i1,j1]=cellOf(b.x,b.z),n=Math.max(Math.abs(i1-i0),Math.abs(j1-j0));for(let t=0;t<=n;t++)L0.add(k2(Math.round(i0+(i1-i0)*t/(n||1)),Math.round(j0+(j1-j0)*t/(n||1))))};
  const shaft=(x,z)=>{const[i,j]=cellOf(x,z),c=getPit(i,j);L0.add(k2(i,j));TOP.set(k2(i,j),c&&c.p>0?c.floor:h0At(x,z))};
- for(const tn of tunnels){if(tn.side!==0||!tn.pts.length)continue;const P=tn.pts;for(let k=1;k<P.length;k++)addSeg(P[k-1],P[k]);if(P.length===1)addSeg(P[0],P[0]);shaft(P[0].x,P[0].z);if(tn.exit&&!tn.link&&P.length>1)shaft(P[P.length-1].x,P[P.length-1].z)}
+ for(const tn of tunnels){if(tn.side!==0||!tn.pts.length)continue;const P=tn.pts;for(let k=1;k<P.length;k++)addSeg(P[k-1],P[k]);if(P.length===1)addSeg(P[0],P[0]);if(!tn.branch)shaft(P[0].x,P[0].z);if(tn.exit&&!tn.link&&P.length>1)shaft(P[P.length-1].x,P[P.length-1].z)}
  for(const c of DUGOUTS)if(c.dug&&c.dug.tn.side===0){L0.add(k2(c.ci,c.cj));TOP.set(k2(c.ci,c.cj),c.floor)}
  if(!L0.size)return;
  const lp=[],fp=[],seg=(a,b)=>lp.push(...a,...b),quad=(a,b,c,d)=>fp.push(...a,...b,...c,...a,...c,...d),X=i=>i-HW,Z=j=>j-HW;
@@ -257,7 +257,7 @@ function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userDa
   bx(g,m,1.5,.5,2.5,0,.6,0);bx(g,m,1.5,.22,.5,0,.72,1.33,-.55);bx(g,m,1.5,.2,.4,0,.66,-1.32,.4);
   for(const x of[-.9,.9]){bx(g,m,.36,.18,2.9,x,.82,0);bx(g,dk,.34,.3,2.7,x,.4,0);for(let k=0;k<6;k++)cy(g,m,.19,.3,x,.3,-1.12+k*.45,0,Math.PI/2,12);cy(g,m,.17,.3,x,.52,1.38,0,Math.PI/2,10);cy(g,m,.17,.3,x,.52,-1.38,0,Math.PI/2,10);for(let k=0;k<4;k++)cy(g,m,.06,.12,x*(.86),.72,-.9+k*.6,0,Math.PI/2,6);for(let k=0;k<5;k++)bx(g,m,.08,.24,.42,x*1.12,.46,-1+k*.5)}
   const tu=new THREE.Group();tu.position.set(0,.85,-.1);g.add(tu);bx(tu,m,1.1,.38,1.2,0,.2,0);bx(tu,m,.9,.22,.4,0,.24,.75,-.25);bx(tu,m,.82,.32,.5,0,.2,-.82);bx(tu,m,.95,.2,.25,0,.43,.05);
-  cy(tu,m,.075,1.8,0,.24,1.65,Math.PI/2,10);cy(tu,m,.12,.5,0,.24,1.0,Math.PI/2,10);cy(tu,m,.1,.25,0,.24,2.6,Math.PI/2,10);
+  cy(tu,m,.075,1.8,0,.24,1.65,Math.PI/2,0,10);cy(tu,m,.12,.5,0,.24,1.0,Math.PI/2,0,10);cy(tu,m,.1,.25,0,.24,2.6,Math.PI/2,0,10);
   cy(tu,m,.18,.12,-.25,.53,-.15,0,0,12);cy(tu,m,.16,.1,.28,.5,.1,0,0,12);bx(tu,m,.1,.12,.5,.28,.64,.25);for(const x of[-.45,.45])for(let k=0;k<3;k++)cy(tu,m,.04,.18,x+(x<0?-.05:.05),.38,.5+k*.08,Math.PI/2.6,0,6);
   bx(tu,dk,.18,.1,.06,-.35,.33,.62);cy(g,m,.015,.9,-.4,1.65,-.7)}
  else if(t==='R'){const dk=new THREE.MeshBasicMaterial({color:0x021002});bx(g,m,1.1,.36,1.9,0,.62,0);bx(g,m,1.1,.22,.5,0,.62,1.08,-.4);bx(g,m,.95,.35,.85,0,.97,-.25);bx(g,dk,.85,.22,.04,0,1.0,.19,-.5);
@@ -342,7 +342,7 @@ function comms(){sapReveal();for(const u of units)if(u.alive)u.jammed=units.some
   else if(g.mode==='jam'){g.txT=1;if(s===1){if(!vis[0].has(g)&&units.some(e=>e.alive&&e.side===0&&e.T.sigs&&(e.x-g.x)**2+(e.z-g.z)**2<LIS*LIS))setGhost(g,g.x+jit(12),g.z+jit(12),2)}else if(units.some(e=>e.alive&&e.side!==s&&e.T.sigs&&(e.x-g.x)**2+(e.z-g.z)**2<LIS*LIS)){const f=aiFix.get(g);if(f)f.ttl=Math.max(f.ttl,2);else aiFix.set(g,{x:g.x+jit(12),z:g.z+jit(12),ttl:20})}}
   else if(g.mode==='spoof'){g.spoofT-=.25;if(g.spoofT<=0){g.spoofT=6;g.revealT=.8;g.txT=2;for(let k=0;k<3;k++){const a=Math.random()*7,rr=8+Math.random()*14,key={},x=g.x+Math.cos(a)*rr,z=g.z+Math.sin(a)*rr;if(s===0)aiFix.set(key,{x,z,ttl:8});else setGhost(key,x,z,8,true)}}}}}
 
-function startDig(u){if(!u.alive||!u.T.dig)return;u.dest=null;u.forceT=null;if(!u.T.air&&!u.under){u.x=snapC(u.x);u.z=snapC(u.z)}const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,false);u.digging=true;u.digBase=h0At(u.x,u.z);u.digP=c&&c.depth>=.8*u.T.h*.98?c.p:cl(u.depth()/(0.8*u.T.h),0,1);if(c&&c.p>0&&c.depth>=.8*u.T.h*.98&&c.p>=1)u.digP=1}
+function startDig(u){if(!u.alive||!u.T.dig)return;u.dest=null;u.forceT=null;if(!u.T.air&&!u.under){u.x=snapC(u.x);u.z=snapC(u.z)}const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,false);u.digging=true;u.digBase=h0At(u.x,u.z);u.digP=c&&c.depth>=dD(u)*.98?c.p:cl(u.depth()/(dD(u)),0,1);if(c&&c.p>0&&c.depth>=dD(u)*.98&&c.p>=1)u.digP=1}
 const pitMat=new THREE.LineBasicMaterial({color:0x7dff7d,transparent:true,opacity:.75});
 
 const CPITS=new Map(),DUGOUTS=[];
@@ -374,11 +374,12 @@ function raidStep(u){const R=u.raid;if(!R)return;const t=R.t,d=Math.hypot(t.x-u.
  if(R.ph==='assault'){u.forceT=t;u.am=false;if(d>2.2)R.ph='run'}}
 function startTrench(u){if(!u.T.dig||u.T.veh||u.under||!INF.includes(u.t))return;{const c=getPit(...cellOf(u.x,u.z));if(c&&c.dug&&(u.ent||u.shelter)){u.shelter=!u.shelter;if(u.side===0&&u.call)radio(u,u.call+(u.shelter?', taking cover in dugout, out.':', back in position, out.'));return}}if(!u.ent&&!u.digging)startDig(u);const[ci,cj]=cellOf(u.x,u.z),alongZ=Math.abs(Math.sin(u.yaw))>Math.abs(Math.cos(u.yaw)),q=[];
  for(const k of[]){const a=alongZ?ci:ci+k,b=alongZ?cj+k:cj;if(a<1||a>CN-2||b<1||b>CN-2)continue;const c=getPit(a,b);if(!c||c.p<1)q.push([a,b])}u.trench={q,p:0,dug:false}}
-function trenchStep(u,dt){const T0=u.trench;if(!T0||u.digging||u.moving)return;const dep=.8*u.T.h;
+function trenchStep(u,dt){const T0=u.trench;if(!T0||u.digging||u.moving)return;const dep=dD(u);
  if(T0.q.length){T0.p+=dt/(u.T.dig*.8);const[a,b]=T0.q[0],c=getPit(a,b,true);setPit(c,dep,Math.min(1,T0.p));if(T0.p>=1){T0.q.shift();T0.p=0}u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}return}
  const c=getPit(...cellOf(u.x,u.z));if(c&&!c.dug){T0.p+=dt/(u.T.dig*1.5);if(T0.p>=1){buildDugout(c,u.side,u.yaw);u.trench=null;if(u.side===0&&u.call)radio(u,u.call+', dugout complete, dug in, out.')}}else u.trench=null}
-function surfaceSap(u){if(!u.under||!u.tn||u.route||u.tunTo)return;const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;startDig(u)}
-function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);u.pitC=c;setPit(c,.8*u.T.h,u.digP)}
+function surfaceSap(u,force){if(!u.under||u.route||u.tunTo||(u.cpath&&!force))return;if(!u.tn||u.tn.branch||force||u.cpath){u.cpath=null;u.x=snapC(u.x);u.z=snapC(u.z);const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,false);if(!(c&&c.p>0)){tunnels.push({side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL});setPit(getPit(ci,cj,true),.44,1);TUNDIRTY=true}u.under=false;u.tn=null;startDig(u);return}const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;startDig(u)}
+function dD(u){return u.t==='A'?.15:u.t==='R'?.17:u.t==='B'?.2:.8*u.T.h}
+function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);u.pitC=c;setPit(c,dD(u),u.digP)}
 function buildDugout(c,side,yaw){const fx=Math.round(Math.sin(yaw)),fz=Math.round(Math.cos(yaw)),back=Math.abs(Math.sin(yaw))>Math.abs(Math.cos(yaw))?[-Math.sign(Math.sin(yaw)),0]:[0,-Math.sign(Math.cos(yaw))];
  const tn={side,pts:[{x:c.x,z:c.z}],len:0,exit:true,dirty:false,y:TUNL,dugout:c};c.dug={back,tn,y:tn.y};setPit(c,Math.max(c.depth+.18,.66),c.p||1);tlev(c.ci,c.cj);DUGOUTS.push(c);
  TUNDIRTY=true;pitBuild(c)}
@@ -393,6 +394,7 @@ function pickCell(u,x,z){let[ci,cj]=cellOf(x,z);if(!getPit(ci,cj)){let b=null,bd
  for(let r=0;r<6;r++){let best=null,bd=1e9;for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const ni=cl(ci+a,1,CN-2),nj=cl(cj+b,1,CN-2);const[cx,cz]=cellC(ni,nj);if(cellTaken(u,ni*CK+nj)||(rivD(cx,cz)<3.9&&!bridgeAt(cx,cz)&&!inFordX(cx)))continue;const d=Math.hypot(cx-x,cz-z);if(d<bd){bd=d;best=[cx,cz]}}if(best)return best}return cellC(ci,cj)}
 function moveTo(u,x,z){if(!u.T.speed)return;x=cl(x,-HW+2,HW-2);z=cl(z,-HW+2,HW-2);u.trench=null;u.shelter=false;
  if(!u.T.air&&!u.under){if(cKey(x,z)===cKey(u.x,u.z)&&Math.hypot(u.x-snapC(u.x),u.z-snapC(u.z))<.05&&!u.dest)return;[x,z]=pickCell(u,x,z);u.goal=[x,z]}u.forceP=null;u.digging=false;u.ent=false;u.tunTo=null;u.route=null;
+ if(u.T.sapper&&u.under){const S=tnet(u.side),[si,sj]=cellOf(u.x,u.z),[gi,gj]=cellOf(x,z),path=netRoute(S,si*CK+sj,gi,gj);if(path){u.route=null;u.tunQ=null;u.cpath=cellPts(path);u.cafter={surf:[x,z]};return}}
  if(INF.includes(u.t)){if(u.under&&u.tn){const tn=u.tn,a=tn.pts[0],h=tn.pts[tn.pts.length-1];goRoute(u,tn,u.ti,Math.hypot(x-a.x,z-a.z)<Math.hypot(x-h.x,z-h.z)?'start':'head',[x,z]);return}
   const dd=Math.hypot(x-u.x,z-u.z);for(const tn of tunnels){if(tn.side!==u.side||tn.pts.length<2)continue;const a=tn.pts[0],h=tn.pts[tn.pts.length-1],n=tn.pts.length;
    if(Math.hypot(u.x-a.x,u.z-a.z)<3&&Math.hypot(x-h.x,z-h.z)<dd-5){goRoute(u,tn,0,'head',[x,z]);return}
@@ -418,12 +420,29 @@ function arrive(u){u.route=null;const tn=u.tn,h=tn.pts[tn.pts.length-1];
  else if(u.after&&Math.hypot(u.after[0]-h.x,u.after[1]-h.z)>2.5){if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;u.dest=u.after}
  u.after=null}
 const isRock=(x,z)=>h0At(snapC(x),snapC(z))>ROCK;
-function startTunnel(u,x,z){if(!u.T.sapper||!sapOn)return;if(!u.under&&isRock(u.x,u.z)){if(u.side===0)radio(u,'Zero, Mole, ground is rock here, cannot tunnel, over.');return}let tn=u.under&&u.tn&&u.ti===u.tn.pts.length-1&&!u.route?u.tn:null;
- if(!tn){if(u.under)return;u.x=snapC(u.x);u.z=snapC(u.z);const top=h0At(u.x,u.z);tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);setPit(getPit(ci,cj,true),.44,1);u.tlv=tlev(ci,cj)}}
- if(tn.len>=TMAX-.5)return;u.tn=tn;u.ti=tn.pts.length-1;u.under=true;u.dest=null;u.route=null;u.digging=false;let tx=snapC(cl(x,-HW+2,HW-2)),tz=snapC(cl(z,-HW+2,HW-2));{const dg=DUGOUTS.find(c=>c.dug&&c.dug.tn.side===u.side&&Math.hypot(c.x-x,c.z-z)<1.6);u.linkTo=dg||null;if(dg){tx=dg.x;tz=dg.z}}const ax=tx-u.x,az=tz-u.z,pts=tn.pts,L=pts.length;
+function tnet(side){const S=new Set(),add=(a,b)=>{const[i0,j0]=cellOf(a.x,a.z),[i1,j1]=cellOf(b.x,b.z),n=Math.max(Math.abs(i1-i0),Math.abs(j1-j0));for(let t=0;t<=n;t++)S.add(Math.round(i0+(i1-i0)*t/(n||1))*CK+Math.round(j0+(j1-j0)*t/(n||1)))};
+ for(const tn of tunnels){if(tn.side!==side||!tn.pts.length)continue;const P=tn.pts;if(P.length===1)add(P[0],P[0]);for(let k=1;k<P.length;k++)add(P[k-1],P[k])}return S}
+function netRoute(S,from,gi,gj){if(!S.has(from))return null;const par=new Map([[from,-1]]),q=[from];let best=from,bs=1e9;
+ for(let h=0;h<q.length;h++){const k=q[h],i=Math.floor(k/CK),j=k%CK,sc=(Math.abs(i-gi)+Math.abs(j-gj))*1000+h;if(sc<bs){bs=sc;best=k}for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(i+di)*CK+j+dj;if(S.has(n)&&!par.has(n)){par.set(n,k);q.push(n)}}}
+ const path=[];for(let k=best;k!==-1;k=par.get(k))path.unshift(k);return path}
+function cellPts(path){return path.slice(1).map(k=>{const[x,z]=cellC(Math.floor(k/CK),k%CK);return{x,z}})}
+function startTunnel(u,x,z){if(!u.T.sapper||!sapOn)return;let tx=snapC(cl(x,-HW+2,HW-2)),tz=snapC(cl(z,-HW+2,HW-2)),link=null;{const dg=DUGOUTS.find(c=>c.dug&&c.dug.tn.side===u.side&&Math.hypot(c.x-x,c.z-z)<1.6);if(dg){link=dg;tx=dg.x;tz=dg.z}}
+ const S=tnet(u.side),[si,sj]=cellOf(u.x,u.z),[gi,gj]=cellOf(tx,tz),sk=si*CK+sj,gk=gi*CK+gj;
+ if(S.has(sk)&&!u.tunTo){const path=netRoute(S,sk,gi,gj),end=path[path.length-1],atHead=u.under&&u.tn&&u.ti===u.tn.pts.length-1&&!u.route&&cKey(u.tn.pts[u.ti].x,u.tn.pts[u.ti].z)===cKey(u.x,u.z);
+  if(end===gk&&!(link&&!S.has(gk))){if(path.length>1){u.under=true;u.dest=null;u.route=null;u.digging=false;u.ent=false;u.cpath=cellPts(path);u.cafter=null;if(u.side===0)radio(u,'Mole, moving through tunnel to grid '+gref(tx,tz)+', out.',{v:1})}return}
+  if(end===sk&&atHead){digOn(u,u.tn,tx,tz,link);return}
+  u.under=true;u.dest=null;u.route=null;u.digging=false;u.ent=false;u.cpath=cellPts(path);u.cafter={tx,tz,link};if(!u.cpath.length)cpDone(u);return}
+ if(!u.under&&isRock(u.x,u.z)){if(u.side===0)radio(u,'Zero, Mole, ground is rock here, cannot tunnel, over.');return}let tn=u.under&&u.tn&&u.ti===u.tn.pts.length-1&&!u.route?u.tn:null;
+ if(!tn){if(u.under)return;u.x=snapC(u.x);u.z=snapC(u.z);tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);setPit(getPit(ci,cj,true),.44,1);u.tlv=tlev(ci,cj)}}
+ digOn(u,tn,tx,tz,link)}
+function cpDone(u){u.cpath=null;const a=u.cafter;u.cafter=null;if(!a){u.tn=null;return}
+ if(a.surf){surfaceSap(u,true);if(Math.hypot(a.surf[0]-u.x,a.surf[1]-u.z)>.6)routeSet(u,a.surf[0],a.surf[1]);return}
+ u.x=snapC(u.x);u.z=snapC(u.z);const tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL,branch:true};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);u.tlv=tlev(ci,cj)}digOn(u,tn,a.tx,a.tz,a.link)}
+function digOn(u,tn,tx,tz,link){
+ if(tn.len>=TMAX-.5)return;u.tn=tn;u.ti=tn.pts.length-1;u.under=true;u.dest=null;u.route=null;u.digging=false;u.linkTo=link||null;const ax=tx-u.x,az=tz-u.z,pts=tn.pts,L=pts.length;
  let xFirst=Math.abs(ax)>=Math.abs(az);if(L>1){const a=pts[L-2],b=pts[L-1];if(Math.abs(b.x-a.x)>Math.abs(b.z-a.z)){if(Math.abs(ax)>.3)xFirst=true}else if(Math.abs(az)>.3)xFirst=false}
  u.tunQ=xFirst?[{x:tx,z:u.z},{x:tx,z:tz}]:[{x:u.x,z:tz},{x:tx,z:tz}];u.tunQ=u.tunQ.filter(q=>Math.hypot(q.x-u.x,q.z-u.z)>.15);if(!u.tunQ.length)u.tunQ=[{x:tx,z:tz}];
- u.tunTo={x:tx,z:tz};pts.push({x:u.x,z:u.z});u.ti=pts.length-1;tn.bT=0}
+ u.tunTo={x:tx,z:tz};pts.push({x:u.x,z:u.z});u.ti=pts.length-1;tn.bT=0;if(u.side===0)radio(u,'Mole, digging to grid '+gref(tx,tz)+', out.',{v:1})}
 function tracer(a,b,c){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x,a.fy()+a.T.h*.8,a.z),new THREE.Vector3(b.x,b.fy()+b.T.h*.6,b.z)]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:c,transparent:true}));scene.add(l);effects.push({o:l,ttl:.09,max:.09})}
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const RINGG=new THREE.RingGeometry(.8,1,48);
@@ -640,6 +659,7 @@ function stepUnit(u,dt){if(u.T.drone&&GST){if(u.nx!=null){const k=Math.min(1,dt*
   else if(isRock(u.x+dx/d*.55,u.z+dz/d*.55)&&cKey(u.x+dx/d*.55,u.z+dz/d*.55)!==cKey(u.x,u.z)){u.x=snapC(u.x);u.z=snapC(u.z);hd.x=u.x;hd.z=u.z;tn.dirty=true;u.tunTo=null;u.tunQ=null;u.ti=tn.pts.length-1;if(u.side===0)radio(u,'Zero, Mole, hit rock, tunnel stopped, grid '+gref(u.x,u.z)+', over.')}
   else{const st=Math.min(d,TS*dt);u.x+=dx/d*st;u.z+=dz/d*st;tn.len+=st;hd.x=u.x;hd.z=u.z;{const[ci,cj]=cellOf(u.x,u.z);const k=ci*CK+cj;if(!TLEV.has(k))tn.dirty=true;u.tlv=tlev(ci,cj,u.tlv!=null?u.tlv:floorAt(u.x,u.z))}u.noise=2;if(u.side===0){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}u.yaw=Math.atan2(dx,dz);tn.bT=(tn.bT||0)-dt;if(tn.bT<=0){tn.bT=.4;tn.dirty=true}}
   u.moving=true;u.ent=false;return}
+ if(u.cpath){if(!u.cpath.length)cpDone(u);else{const q=u.cpath[0],dx=q.x-u.x,dz=q.z-u.z,d=Math.hypot(dx,dz),st=u.T.speed*dt;if(d<=st){u.x=q.x;u.z=q.z;u.cpath.shift()}else{u.x+=dx/d*st;u.z+=dz/d*st;u.yaw=Math.atan2(dx,dz)}}u.moving=true;u.ent=false;return}
  if(u.route){if(!u.route.length)arrive(u);else{const q=u.tn.pts[u.route[0]],dx=q.x-u.x,dz=q.z-u.z,d=Math.hypot(dx,dz),st=u.T.speed*dt;if(d<=st){u.x=q.x;u.z=q.z;u.ti=u.route.shift()}else{u.x+=dx/d*st;u.z+=dz/d*st;u.yaw=Math.atan2(dx,dz)}}
   if(u.under){u.moving=true;u.ent=false;return}}
  if(u.under){u.moving=false;u.ent=false;return}
@@ -650,7 +670,7 @@ function stepUnit(u,dt){if(u.T.drone&&GST){if(u.nx!=null){const k=Math.min(1,dt*
   if(d<.3){u.dest=u.wps&&u.wps.length?u.wps.shift():null;if(!u.dest&&!u.T.air){if(u.goal){u.x=u.goal[0];u.z=u.goal[1];u.goal=null}const c=getPit(...cellOf(u.x,u.z));if(c&&c.p>.3&&u.T.dig)startDig(u)}}else{const k=kindAt(u.x,u.z);const sp=(u.crawl?.4:1)*u.T.speed*(u.T.air||bridgeAt(u.x,u.z)?1:k===2?(inFordX(u.x)?.22:.15):k===1?.6:1);const s=Math.min(d,sp*dt),nx=u.x+dx/d*s,nz=u.z+dz/d*s;const onBr=!u.T.air&&bridgeAt(u.x,u.z),offBr=onBr&&!bridgeAt(nx,nz)&&rivD(nx,nz)<4.2&&!inFordX(nx);if(offBr||!u.T.air&&!bridgeAt(nx,nz)&&!bridgeAt(u.x,u.z)&&(rivD(nx,nz)<2.6&&!inFordX(nx)&&rivD(u.x,u.z)>=2.6||Math.abs(hAt(nx,nz)-hAt(u.x,u.z))>s*2.5+.04)){u.stuck=(u.stuck||0)+dt;if(u.stuck>1){u.stuck=0;rescueRiver(u);const f=u.wps&&u.wps.length?u.wps[u.wps.length-1]:u.dest;routeSet(u,f[0],f[1])}}else{u.stuck=0;u.x=nx;u.z=nz}u.yaw=Math.atan2(dx,dz);moving=true;u.txT=3;if(u.T.setup)u.setupLeft=u.T.setup}}
  if(!moving&&u.T.setup&&u.setupLeft>0)u.setupLeft=Math.max(0,u.setupLeft-dt);
  if(moving)u.aimAt=null;else if(u.aimAt){let d=Math.atan2(u.aimAt[0]-u.x,u.aimAt[1]-u.z)-u.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));const rt=(u.t==='H'?.9:u.T.veh?1.6:4)*dt;u.yaw+=cl(d,-rt,rt)}
- if(!moving&&!u.dest&&!u.under&&!u.T.air&&rescueRiver(u))u.ent=false;u.moving=moving;u.ent=!moving&&u.T.dig>0&&u.depth()>=0.8*u.T.h*0.9;
+ if(!moving&&!u.dest&&!u.under&&!u.T.air&&rescueRiver(u))u.ent=false;u.moving=moving;u.ent=!moving&&u.T.dig>0&&u.depth()>=dD(u)*0.9;
  if(u.T.sigs&&!moving&&!u.dest&&!u.digging&&!u.ent&&!u.pending)startDig(u);
  fire(u,dt)}
 
@@ -658,7 +678,7 @@ let aiT=0;
 function ai(){const known=[...vis[1]];const near=u=>{let b=null,bd=1e9;for(const k of known){const d=Math.hypot(k.x-u.x,k.z-u.z);if(d<bd){bd=d;b=k}}return[b,bd]};
  const fx=[...aiFix.values()];const nearFix=u=>{let b=null,bd=1e9;for(const f of fx){const d=Math.hypot(f.x-u.x,f.z-u.z);if(d<bd){bd=d;b=f}}return b};
  for(const u of units){if(!u.alive||u.side!==1||u.t==='B'||u.jammed||u.masked)continue;const[n,nd]=near(u);
-  if(u.role==='sapper'){if(!sapOn||u.tunTo||u.route||u.fuse>0||clock<DSET[DIFF].sp)continue;
+  if(u.role==='sapper'){if(!sapOn||u.tunTo||u.route||u.cpath||u.fuse>0||clock<DSET[DIFF].sp)continue;
    const pick=p=>{let b=null,bd=1e9;for(const k of[...known,...fx]){const d=Math.hypot(k.x-p.x,k.z-p.z)+(k.ent?-8:0);if(d<bd){bd=d;b=k}}return b||base[0]};
    if(u.under&&u.tn){const h=u.tn.pts[u.tn.pts.length-1],tg=pick(h);if(u.charges>0&&Math.hypot(tg.x-h.x,tg.z-h.z)<3.5){u.fuse=6;u.charges--}else if(u.tn.len<TMAX-1)startTunnel(u,tg.x,tg.z)}
    else if(u.charges>0){const tg=pick(u);startTunnel(u,tg.x,tg.z)}continue}
@@ -717,7 +737,7 @@ const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
 let tunnelMode=false,aimMode=false,raidMode=false,patMode=false;
 function issue(u,fn){if(u.jammed||u.masked){u.pending={fn,t:5};sfx('static')}else{fn();u.txT=3;if(SND.voice==='off')sfx('ack')}if(!batch){batch={d:ORD,us:[]};queueMicrotask(flushB)}if(!batch.us.includes(u))batch.us.push(u)}
 const byId=id=>units.find(u=>u.id===id);
-const APPLY={pt:(u,a)=>{u.forceT=null;u.am=false;u.raid=null;u.crawl=false;u.patrol=null;const h=[u.x,u.z];moveTo(u,a[0],a[1]);u.patrol={a:h,b:[a[0],a[1]],leg:1};if(u.side===0&&u.call)radio(u,u.call+', patrolling to grid '+gref(a[0],a[1])+' and back, out.',{v:1})},mv:(u,a)=>{u.forceT=null;u.patrol=null;u.am=false;u.raid=null;u.crawl=false;moveTo(u,a[0],a[1])},rd:(u,a)=>{const t=byId(a[0]);if(!t||!t.alive||!u.T.storm)return;u.shelter=false;u.raid={t,ph:'crawl',tx:-1e9,tz:-1e9};u.crawl=true;u.forceT=null},dig:u=>{u.patrol=null;startDig(u)},halt:u=>{u.patrol=null;u.raid=null;u.crawl=false;u.dest=null;u.goal=null;u.trench=null;u.shelter=false;u.forceT=null;u.forceP=null;u.digging=false},tun:(u,a)=>startTunnel(u,a[0],a[1]),
+const APPLY={pt:(u,a)=>{u.forceT=null;u.am=false;u.raid=null;u.crawl=false;u.patrol=null;const h=[u.x,u.z];moveTo(u,a[0],a[1]);u.patrol={a:h,b:[a[0],a[1]],leg:1};if(u.side===0&&u.call)radio(u,u.call+', patrolling to grid '+gref(a[0],a[1])+' and back, out.',{v:1})},mv:(u,a)=>{u.forceT=null;u.patrol=null;u.am=false;u.raid=null;u.crawl=false;moveTo(u,a[0],a[1])},rd:(u,a)=>{const t=byId(a[0]);if(!t||!t.alive||!u.T.storm)return;u.shelter=false;u.raid={t,ph:'crawl',tx:-1e9,tz:-1e9};u.crawl=true;u.forceT=null},dig:u=>{u.patrol=null;startDig(u)},halt:u=>{u.patrol=null;u.cpath=null;u.cafter=null;u.raid=null;u.crawl=false;u.dest=null;u.goal=null;u.trench=null;u.shelter=false;u.forceT=null;u.forceP=null;u.digging=false},tun:(u,a)=>startTunnel(u,a[0],a[1]),
  chg:u=>{if(u.charges>0&&!u.fuse){u.fuse=6;u.charges--;if(u.side===0)radio(u,'Zero, Mole, charge set, fire in the hole in six, over.',{v:2})}},fp:(u,a)=>{u.forceP={x:a[0],z:a[1]};u.forceT=null},
  st:(u,a)=>{const t=a[2]!=null?byId(a[2]):null;u.targets.push(t?{unit:t,x:a[0],z:a[1]}:{x:a[0],z:a[1]})},ft:(u,a)=>{const t=byId(a[0]);if(t&&t.alive){u.forceT=t;u.forceP=null;u.am=false;u.digging=false}},
  mor:(u,a)=>{u.mortar=a[0];u.mset=5},rec:(u,a)=>u.reconOn=a[0],str:(u,a)=>{u.strikeOn=a[0];if(!a[0])u.targets.length=0},mode:(u,a)=>{u.mode=a[0];u.spoofT=0},tr:u=>startTrench(u),surf:u=>surfaceSap(u)};
@@ -805,8 +825,8 @@ function panel(){panelH();const ps=$('ps');const arr=[...sel].filter(u=>u.alive)
  $('pn').textContent=arr.length>1?arr.length+' units':u.T.n.toUpperCase();
  const rows=[['Strength',u.str()],['Durability',Math.ceil(u.dur)+'/'+u.T.dur],['Firepower',u.T.fire],['Range',u.T.range],['Visibility',u.T.vis],['Speed',u.T.speed],['Comms',u.t==='B'?'Net control':u.jammed?'Jammed':u.masked?'Masked':u.relay?'Relayed':'Linked']];if(u.T.op)rows.push(['Recon drones',u.reconSpares],['Strike drones',u.ammo]);
  ps.innerHTML=rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
- const depthPct=Math.round(100*cl(u.depth()/(0.8*u.T.h||1),0,1));
- let st=u.fuse>0?'Charge set: '+Math.ceil(u.fuse)+'s':u.tunTo?'Tunnelling '+Math.round(u.tn.len)+'/'+TMAX:u.raid?({crawl:'Raid: crawling forward',run:'Raid: rushing the position',assault:'Raid: assaulting the trench'})[u.raid.ph]:u.route?'Moving underground':u.under?'In tunnel: T dig on, U surface, click ground to climb out there':u.shelter?'Taking cover in dugout (cannot fire), B to return':u.trench?'Building dugout '+Math.round(u.trench.p*100)+'%':u.T.op&&!u.digging&&(u.reconOn||u.strikeOn)?[u.reconOn?(u.reconDrone?'Recon out':u.reconSpares?'Recon charging':'No recon drones'):'',u.strikeOn?'Strike: '+u.targets.length+' queued':''].filter(Boolean).join(' · '):u.mortar&&!u.digging?(u.moving?'Mortar packed (moving)':u.mset>0?'Setting up mortar '+Math.ceil(u.mset)+'s':'Mortar ready, 80 m–2 km')+(u.ent?', entrenched':''):u.pending?'Order in transit '+Math.ceil(u.pending.t)+'s':u.T.sigs&&!u.digging?({listen:'Listening',jam:'Jamming (gives a fix)',spoof:'Spoofing'})[u.mode]+(u.ent?', entrenched':''):u.T.air?(u.dest?'Flying':'Loitering'):u.t==='B'?'Transmitting':u.digging?'Digging in '+Math.round(u.digP*100)+'%':u.ent?((getPit(...cellOf(u.x,u.z))||{}).dug?'Entrenched, dugout ready (B: take cover)':'Entrenched'):u.patrol?'Patrolling':u.dest?'Moving':(u.T.setup&&u.setupLeft>0)?'Setting up '+Math.ceil(u.setupLeft)+'s':'Not dug in';if(u.side===0&&!MP)st+=vis[1].has(u)?' · SPOTTED by enemy':' · not spotted';
+ const depthPct=Math.round(100*cl(u.depth()/(dD(u)||1),0,1));
+ let st=u.fuse>0?'Charge set: '+Math.ceil(u.fuse)+'s':u.tunTo?'Tunnelling '+Math.round(u.tn.len)+'/'+TMAX:u.raid?({crawl:'Raid: crawling forward',run:'Raid: rushing the position',assault:'Raid: assaulting the trench'})[u.raid.ph]:u.route||u.cpath?'Moving underground':u.under?'In tunnel: T dig on, U surface, click ground to climb out there':u.shelter?'Taking cover in dugout (cannot fire), B to return':u.trench?'Building dugout '+Math.round(u.trench.p*100)+'%':u.T.op&&!u.digging&&(u.reconOn||u.strikeOn)?[u.reconOn?(u.reconDrone?'Recon out':u.reconSpares?'Recon charging':'No recon drones'):'',u.strikeOn?'Strike: '+u.targets.length+' queued':''].filter(Boolean).join(' · '):u.mortar&&!u.digging?(u.moving?'Mortar packed (moving)':u.mset>0?'Setting up mortar '+Math.ceil(u.mset)+'s':'Mortar ready, 80 m–2 km')+(u.ent?', entrenched':''):u.pending?'Order in transit '+Math.ceil(u.pending.t)+'s':u.T.sigs&&!u.digging?({listen:'Listening',jam:'Jamming (gives a fix)',spoof:'Spoofing'})[u.mode]+(u.ent?', entrenched':''):u.T.air?(u.dest?'Flying':'Loitering'):u.t==='B'?'Transmitting':u.digging?'Digging in '+Math.round(u.digP*100)+'%':u.ent?((getPit(...cellOf(u.x,u.z))||{}).dug?'Entrenched, dugout ready (B: take cover)':'Entrenched'):u.patrol?'Patrolling':u.dest?'Moving':(u.T.setup&&u.setupLeft>0)?'Setting up '+Math.ceil(u.setupLeft)+'s':'Not dug in';if(u.side===0&&!MP)st+=vis[1].has(u)?' · SPOTTED by enemy':' · not spotted';
  $('status').textContent=st;$('barI').style.width=(u.digging?u.digP*100:u.ent?100:depthPct)+'%'}
 
 
