@@ -432,12 +432,12 @@ function wpnFor(u,e){if(u.t==='A')return e.T.veh?{eff:200,max:200,min:0,k:'canno
 function fire(u,dt){if(!u.T.fire||u.under||u.shelter||u.crawl)return;u.cd-=dt;
  if(u.mortar){if(u.moving){u.mset=5;return}if(u.mset>0){u.mset-=dt;return}if(u.cd>0)return;let p=null,bd=1e9;
   const ok=(x,z)=>{const d=Math.hypot(x-u.x,z-u.z);return d>=MMIN&&d<=MR?d:0};
-  if(u.forceT&&u.forceT.alive&&vis[u.side].has(u.forceT)&&ok(u.forceT.x,u.forceT.z))p=u.forceT;else if(u.forceP&&ok(u.forceP.x,u.forceP.z))p=u.forceP;
+  if(u.forceT&&u.forceT.alive&&!u.forceT.T.air&&vis[u.side].has(u.forceT)&&ok(u.forceT.x,u.forceT.z))p=u.forceT;else if(u.forceP&&ok(u.forceP.x,u.forceP.z))p=u.forceP;
   else{for(const e of vis[u.side]){if(!e.alive||e.T.air)continue;const d=ok(e.x,e.z);if(d&&d<bd){bd=d;p=e}}if(!p)for(const f of(u.side===0?ghosts.values():aiFix.values())){if((f.rds||0)>=3)continue;const d=ok(f.x,f.z);if(d&&d<bd){bd=d;p=f}}}
   if(!p)return;if(!aimOK(u,p.x,p.z,true))return;rnd(u,p);u.cd=4;u.revealT=2;u.txT=3;strike(u,p.x,p.z,48*rangeF(Math.hypot(p.x-u.x,p.z-u.z),MEFF,MR),{splash:.6,small:1});return}if(u.cd>0||(u.T.setup&&u.setupLeft>0))return;
  const r2=u.T.range**2,inR=e=>{const w=wpnFor(u,e),d=Math.hypot(e.x-u.x,e.z-u.z);return d<=w.max&&d>=w.min};let tgt=null,best=1e9;
- if(u.forceT&&u.forceT.alive&&vis[u.side].has(u.forceT)&&inR(u.forceT)&&(u.T.splash||los(u,u.forceT)))tgt=u.forceT;
- else for(const e of vis[u.side]){if(!e.alive||(e.under&&!u.T.splash&&!u.T.storm))continue;const w=wpnFor(u,e),dd=Math.hypot(e.x-u.x,e.z-u.z),d=dd*dd-(u.T.at&&e.T.veh?1e5:0)-(dd<=w.eff?1e5:0);if(inR(e)&&d<best&&(u.T.splash||e.under||los(u,e))){best=d;tgt=e}}
+ if(u.forceT&&u.forceT.alive&&!(u.T.splash&&u.forceT.T.air)&&vis[u.side].has(u.forceT)&&inR(u.forceT)&&(u.T.splash||los(u,u.forceT)))tgt=u.forceT;
+ else for(const e of vis[u.side]){if(!e.alive||(u.T.splash&&e.T.air)||(e.under&&!u.T.splash&&!u.T.storm))continue;const w=wpnFor(u,e),dd=Math.hypot(e.x-u.x,e.z-u.z),d=dd*dd-(u.T.at&&e.T.veh?1e5:0)-(dd<=w.eff?1e5:0);if(inR(e)&&d<best&&(u.T.splash||e.under||los(u,e))){best=d;tgt=e}}
  const dmg=u.T.fire*DMG*u.T.rof;
  if(u.T.splash&&u.forceP&&(u.forceP.x-u.x)**2+(u.forceP.z-u.z)**2<=r2&&!(u.forceT&&tgt===u.forceT))tgt=null;
  if(!tgt){if(!u.T.splash)return;let p=null;if(u.forceP&&(u.forceP.x-u.x)**2+(u.forceP.z-u.z)**2<=r2)p=u.forceP;else{let bd=1e9;for(const f of(u.side===0?ghosts.values():aiFix.values())){if((f.rds||0)>=3)continue;const d=(f.x-u.x)**2+(f.z-u.z)**2;if(d<=r2&&d<bd){bd=d;p=f}}}
