@@ -249,13 +249,15 @@ function drawIcon(ctx,u){ctx.clearRect(0,0,ICONPX,ICONPX);const c=u?CSS[u.side]:
  ctx.fillStyle=c;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='700 '+(letter.length>1?32:40)+'px Rajdhani,sans-serif';ctx.fillText(letter,64,u&&u.side===0?50:52);
  if(u&&(u.jammed||u.masked)){ctx.strokeStyle='#ff3d3d';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(20,112);ctx.lineTo(108,12);ctx.stroke()}
  if(u){ctx.font='700 22px Rajdhani,sans-serif';ctx.fillText(String(u.str()),64,u.side===0?78:80);if(u.side===0){ctx.fillRect(46,62,36,4)}}}
+const PICKMAT=new THREE.MeshBasicMaterial({visible:false});
+function iconHit(h){if(!h.uv)return true;const u=h.uv.x,v=1-h.uv.y,un=h.object.userData.unit;if(un&&un.side===0)return u>.22&&u<.78&&v>.17&&v<.74;return Math.abs(u-.5)+Math.abs(v-.45)<.4}
 function makeIcon(u){const cv=document.createElement('canvas');cv.width=cv.height=ICONPX;const ctx=cv.getContext('2d');drawIcon(ctx,u);const tex=new THREE.CanvasTexture(cv);
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sp.scale.set(2.8,2.8,1);sp.renderOrder=10;scene.add(sp);return{sp,ctx,tex,key:''}}
 
 const units=[],effects=[],ghosts=new Map(),aiFix=new Map();
 let uid=0;
 class Unit{constructor(t,side,x,z,role){Object.assign(this,{id:uid++,t,side,x,z,role,T:T[t],dur:T[t].dur,alive:true,dest:null,digging:false,digP:0,digBase:0,ent:false,cd:Math.random(),setupLeft:0,revealT:0,yaw:side?-Math.PI*0.25:Math.PI*0.75,home:[x,z],forceT:null,forceP:null,am:false,mode:'listen',jammed:false,reconOn:false,strikeOn:false,targets:[],ammo:8,reconSpares:3,reconCd:0,strikeCd:0,reconDrone:null,under:false,tn:null,ti:0,route:null,tunTo:null,after:null,routeEnd:null,charges:2,fuse:0,moving:false,isz:t==='B'?1.54:2.8,pending:null,txT:0,spoofT:0});
- this.mesh=model(t,COL[side]);this.mesh.traverse(o=>o.userData.unit=this);scene.add(this.mesh);
+ this.mesh=model(t,COL[side]);{const r=Math.max(T[t].rad,.6)/(this.mesh.scale.x||1),h=(T[t].h+.4)/(this.mesh.scale.x||1),pk=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,10),PICKMAT);pk.position.y=h/2;pk.userData.pick=1;this.mesh.add(pk);this.pick=pk}this.mesh.traverse(o=>o.userData.unit=this);scene.add(this.mesh);
  this.icon=makeIcon(this);this.icon.sp.userData.unit=this;
  if(side===0&&t!=='B'&&!T[t].drone){this.link=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x3dff3d,transparent:true,opacity:.18}));scene.add(this.link)}
  this.drop=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:COL[side],transparent:true,opacity:0.35}));scene.add(this.drop)}
@@ -644,10 +646,10 @@ let outC=[];
 function act(op,u,a){if(op==='mv')coachNext(2);issue(u,()=>APPLY[op](u,a));if(MP){outC.push([op,u.id,a||0]);if(outC.length===1)queueMicrotask(()=>{netSend({k:'c',l:outC});outC=[]})}}
 function remoteCmds(l){for(const[op,id,a]of l){const u=byId(id);if(!u||!u.alive||!APPLY[op])continue;const f=()=>APPLY[op](u,a);if(u.jammed||u.masked)u.pending={fn:f,t:5};else f()}}
 function click(e){mv.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);ray.setFromCamera(mv,camera);
- const objs=[];for(const u of units)if(u.alive&&(u.side===0||vis[0].has(u))){objs.push(u.icon.sp);u.mesh.traverse(o=>{if(o.isMesh)objs.push(o)})}
+ const objs=[];for(const u of units)if(u.alive&&(u.side===0||vis[0].has(u))){objs.push(u.icon.sp);if(u.pick&&u.mesh.visible)objs.push(u.pick)}
  for(const g of ghosts.values())objs.push(g.ic.sp);
  if(tunnelMode||aimMode){const th=ray.intersectObject(terrain)[0];if(!th)return;const x=th.point.x,z=th.point.z;ORD=tunnelMode?'tunnel to grid '+gref(x,z):'fire mission, grid '+gref(x,z)+', six rounds';if(tunnelMode){tunnelMode=false;for(const s of sel)if(s.T.sapper)act('tun',s,[x,z])}else{aimMode=false;for(const s of sel)if(s.T.splash||s.mortar)act('fp',s,[x,z])}return}
- const hit=ray.intersectObjects(objs,false)[0];const u=hit&&hit.object.userData.unit,gh=hit&&hit.object.userData.ghost;
+ const hit=ray.intersectObjects(objs,false).find(h=>!h.object.isSprite||iconHit(h));const u=hit&&hit.object.userData.unit,gh=hit&&hit.object.userData.ghost;
  if(gh){aimMode=false;ORD='engage contact at grid '+gref(gh.x,gh.z);for(const s of sel){if(s.mortar||s.T.splash)act('fp',s,[gh.x,gh.z]);if(s.T.op&&s.strikeOn)act('st',s,[gh.x,gh.z])}return}
  if(u&&u.side===0){if(u.T.drone)return;sfx('ui');if(!e.shiftKey)sel.clear();if(sel.has(u)&&e.shiftKey)sel.delete(u);else sel.add(u);coachNext(1);return}
  if(u&&u.side===1){aimMode=false;ORD='engage '+edesc(u)+', grid '+gref(u.x,u.z);for(const s of sel)if(s.T.op&&s.strikeOn)act('st',s,[u.x,u.z,u.id]);else if(s.T.fire)act('ft',s,[u.id]);return}
