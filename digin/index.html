@@ -91,7 +91,8 @@ function cliffBlocks(a,ya,b,yb){for(const cf of CLIFFS){const c=segCross(cf,a.x,
 function los(a,b){const ya=a.fy()+(a.T.air?0:a.T.h*.9),yb=b.fy()+(b.T.air?0:b.T.h*.85),dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<2.2)return true;const n=Math.ceil(d/.7);for(let k=1;k<n;k++){const f=k/n,dd=f*d;if(dd<1.1||d-dd<1.1)continue;if(hAt(a.x+dx*f,a.z+dz*f)>ya+(yb-ya)*f)return false}return true}
 const FORD=[-46,-34],inFordX=x=>x>FORD[0]&&x<FORD[1];
 function rivDepth(x){return inFordX(x)?.7:2.6}
-function baseH(x,z){const h=landH(x,z),rd=rivD(x,z),D=rivDepth(x);if(rd<2.2)return h-D;if(rd<3.6){const t=(rd-2.2)/1.4;return h-D*(1-t*t*(3-2*t))}return h}
+const WLV=-1.6;function bedY(x){return inFordX(x)?WLV-.35:WLV-1}
+function baseH(x,z){const h=landH(x,z),rd=rivD(x,z),bd=bedY(x),R=inFordX(x)?5.2:3.6;if(rd<2.2)return Math.min(h,bd);if(rd<R){const t=(rd-2.2)/(R-2.2);return Math.min(h,bd+(h-bd)*t*t*(3-2*t))}return h}
 function rinfo(x){let k=0;while(k<river.length-2&&x>river[k+1][0])k++;const a=river[k],b=river[k+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),t=(x-a[0])/dx;return{z:a[1]+dz*t,dir:[dx/l,dz/l],n:[-dz/l,dx/l]}}
 const sideOf=(x,z)=>z>rinfo(x).z?1:-1;
 const crossings=[{x:FORD[0]/2+FORD[1]/2,kind:'ford'},{x:2,kind:'bridge',w:3.2},{x:34,kind:'foot',w:1.1}];
@@ -124,11 +125,11 @@ function refreshGeo(){if(offDirty){offDirty=false;for(let k=0;k<H.length;k++){po
  col[k*3]=r;col[k*3+1]=g;col[k*3+2]=b}
  geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;geo.computeBoundingSphere();geo.computeBoundingBox()}
 refreshGeo();
-{const wp=[],wi=[];let n=0;for(let x=-50;x<=50;x+=1){const ri=rinfo(x),y=landH(x,ri.z)-rivDepth(x)+(inFordX(x)?.35:1);for(const s of[-1,1])wp.push(x+ri.n[0]*2.4*s,y,ri.z+ri.n[1]*2.4*s);if(n){const b=n*2;wi.push(b-2,b-1,b,b-1,b+1,b)}n++}
+{const wp=[],wi=[];let n=0;for(let x=-50;x<=50;x+=1){const ri=rinfo(x),y=WLV;for(const s of[-1,1])wp.push(x+ri.n[0]*2.4*s,y,ri.z+ri.n[1]*2.4*s);if(n){const b=n*2;wi.push(b-2,b-1,b,b-1,b+1,b)}n++}
  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setIndex(wi);
  scene.add(new THREE.Mesh(wg,new THREE.MeshBasicMaterial({color:0x1d8a96,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false})));
  const bm=new THREE.MeshPhongMaterial({color:0x8fd18f,flatShading:true,emissive:0x0c2a0c});
- for(const c of crossings){if(c.kind==='ford')continue;const ri=rinfo(c.x),cz=ri.z,len=9.5,y=c.y,bed=landH(c.x,cz)-rivDepth(c.x),dp=y-bed+.3;
+ for(const c of crossings){if(c.kind==='ford')continue;const ri=rinfo(c.x),cz=ri.z,len=9.5,y=c.y,bed=bedY(c.x),dp=y-bed+.3;
   const g=new THREE.Group();g.position.set(c.x,y,cz);g.rotation.y=Math.atan2(ri.n[0],ri.n[1]);scene.add(g);
   const box=(w,h,d,x,yy,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),bm);m.position.set(x,yy,z);g.add(m)};
   box(c.w,c.kind==='foot'?.12:.3,len,0,-.1,0);for(const sx of[-1,1]){box(.08,.45,len,sx*(c.w/2-.04),.25,0);if(c.kind==='bridge')for(const pz of[-1.6,1.6])box(.4,dp,.4,sx*(c.w/2-.4),-dp/2,pz)}
