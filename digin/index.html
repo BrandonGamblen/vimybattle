@@ -332,7 +332,7 @@ function startTrench(u){if(!u.T.dig||u.T.veh||u.under)return;if(!u.ent&&!u.diggi
 function trenchStep(u,dt){const T0=u.trench;if(!T0||u.digging||u.moving)return;const dep=.8*u.T.h;
  if(T0.q.length){T0.p+=dt/(u.T.dig*.8);const[a,b]=T0.q[0],c=getPit(a,b,true);setPit(c,dep,Math.min(1,T0.p));if(T0.p>=1){T0.q.shift();T0.p=0}u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}return}
  const c=getPit(...cellOf(u.x,u.z));if(c&&!c.dug){T0.p+=dt/(u.T.dig*1.5);if(T0.p>=1){buildDugout(c,u.side,u.yaw);u.trench=null;if(u.side===0&&u.call)radio(u,u.call+', trench and dugout complete, dug in, out.')}}else u.trench=null}
-function surfaceSap(u){if(!u.under||!u.tn||u.route||u.tunTo)return;const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),1.2,1)}u.under=false;u.tn=null}
+function surfaceSap(u){if(!u.under||!u.tn||u.route||u.tunTo)return;const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;startDig(u)}
 function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);u.pitC=c;setPit(c,.8*u.T.h,u.digP)}
 function buildDugout(c,side,yaw){const fx=Math.round(Math.sin(yaw)),fz=Math.round(Math.cos(yaw)),back=Math.abs(Math.sin(yaw))>Math.abs(Math.cos(yaw))?[-Math.sign(Math.sin(yaw)),0]:[0,-Math.sign(Math.cos(yaw))];
  const tn={side,pts:[{x:c.x,z:c.z}],len:0,exit:true,dirty:false,y:TUNY,dugout:c};c.dug={back,tn};DUGOUTS.push(c);
@@ -365,11 +365,11 @@ function routeSet0(u,x,z){u.wps=null;if(u.T.air){u.dest=[x,z];return}
  u.dest=best[0];u.wps=[best[1],[x,z]]}
 function goRoute(u,tn,from,end,after){const n=tn.pts.length,ids=[];if(end==='head')for(let k=from+1;k<n;k++)ids.push(k);else for(let k=from-1;k>=0;k--)ids.push(k);u.tn=tn;u.ti=from;u.under=true;u.route=ids;u.routeEnd=end;u.after=after;u.dest=null}
 function arrive(u){u.route=null;const tn=u.tn,h=tn.pts[tn.pts.length-1];
- if(u.routeEnd==='start'){u.under=false;u.tn=null;if(u.after)u.dest=u.after}
- else if(u.after&&Math.hypot(u.after[0]-h.x,u.after[1]-h.z)>2.5){if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),1.2,1)}u.under=false;u.tn=null;u.dest=u.after}
+ if(u.routeEnd==='start'){u.under=false;u.tn=null;if(u.after)u.dest=u.after;else startDig(u)}
+ else if(u.after&&Math.hypot(u.after[0]-h.x,u.after[1]-h.z)>2.5){if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;u.dest=u.after}
  u.after=null}
 function startTunnel(u,x,z){if(!u.T.sapper||!sapOn)return;let tn=u.under&&u.tn&&u.ti===u.tn.pts.length-1&&!u.route?u.tn:null;
- if(!tn){if(u.under)return;u.x=snapC(u.x);u.z=snapC(u.z);const top=h0At(u.x,u.z);tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNY};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);setPit(getPit(ci,cj,true),1.2,1)}}
+ if(!tn){if(u.under)return;u.x=snapC(u.x);u.z=snapC(u.z);const top=h0At(u.x,u.z);tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNY};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);setPit(getPit(ci,cj,true),.44,1)}}
  if(tn.len>=TMAX-.5)return;u.tn=tn;u.ti=tn.pts.length-1;u.under=true;u.dest=null;u.route=null;u.digging=false;let tx=snapC(cl(x,-48,48)),tz=snapC(cl(z,-48,48));{const dg=DUGOUTS.find(c=>c.dug&&c.dug.tn.side===u.side&&Math.hypot(c.x-x,c.z-z)<1.6);u.linkTo=dg||null;if(dg){tx=dg.x;tz=dg.z}}const ax=tx-u.x,az=tz-u.z,pts=tn.pts,L=pts.length;
  let xFirst=Math.abs(ax)>=Math.abs(az);if(L>1){const a=pts[L-2],b=pts[L-1];if(Math.abs(b.x-a.x)>Math.abs(b.z-a.z)){if(Math.abs(ax)>.3)xFirst=true}else if(Math.abs(az)>.3)xFirst=false}
  u.tunQ=xFirst?[{x:tx,z:u.z},{x:tx,z:tz}]:[{x:u.x,z:tz},{x:tx,z:tz}];u.tunQ=u.tunQ.filter(q=>Math.hypot(q.x-u.x,q.z-u.z)>.15);if(!u.tunQ.length)u.tunQ=[{x:tx,z:tz}];
