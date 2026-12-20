@@ -148,14 +148,39 @@ function pitCut(mat,key){mat.customProgramCacheKey=()=>key;mat.onBeforeCompile=s
  sh.fragmentShader='varying vec2 vPW;uniform sampler2D pitTex;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(texture2D(pitTex,(vPW+50.0)/100.0).r>0.5)discard;')}}
 pitCut(terrain.material,'terrPit');
 refreshWire();const wireMat=new THREE.LineBasicMaterial({color:0x2fbf2f,transparent:true,opacity:0.3});pitCut(wireMat,'wirePit');scene.add(new THREE.LineSegments(wgeo,wireMat));
-let uview=false;const tubeMat=new THREE.MeshBasicMaterial({color:0x062606,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}),tubeWire=new THREE.MeshBasicMaterial({color:0x3dff3d,wireframe:true,transparent:true,opacity:.6});const TD=1.5,TDEEP=6,TUNY=-4.5,tunEdge=new THREE.LineBasicMaterial({color:0x3dff3d,transparent:true,opacity:.8});
-function buildTunnel(tn){if(tn.tube){scene.remove(tn.tube);tn.tube.traverse(o=>{if(o.geometry)o.geometry.dispose()})}const G=new THREE.Group(),y=tn.y,hh=1.5,wd=1.3;
- const add=(geo,x,yy,z,ry)=>{const mm=new THREE.Mesh(geo,tubeMat),ee=new THREE.LineSegments(new THREE.EdgesGeometry(geo),tunEdge);for(const o of[mm,ee]){o.position.set(x,yy,z);o.rotation.y=ry;G.add(o)}};
- const shaft=(q)=>{const top=h0At(q.x,q.z),L=top-(y-.75);add(new THREE.BoxGeometry(1.2,L,1.2),q.x,y-.75+L/2,q.z,0)};
- shaft(tn.pts[0]);if(tn.exit&&!tn.link)shaft(tn.pts[tn.pts.length-1]);
- for(let k=1;k<tn.pts.length;k++){const a=tn.pts[k-1],b=tn.pts[k],L=Math.hypot(b.x-a.x,b.z-a.z);if(L<.05)continue;add(new THREE.BoxGeometry(wd,hh,L+wd*.02),(a.x+b.x)/2,y,(a.z+b.z)/2,Math.atan2(b.x-a.x,b.z-a.z))}
- for(let k=1;k<tn.pts.length-1;k++){const q=tn.pts[k];add(new THREE.BoxGeometry(wd,hh,wd),q.x,y,q.z,0)}
- tn.tube=G;G.visible=true;scene.add(G)}
+let uview=false;const tubeMat=new THREE.MeshBasicMaterial({color:0x062606,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}),tubeWire=new THREE.MeshBasicMaterial({color:0x3dff3d,wireframe:true,transparent:true,opacity:.6});const TD=1.5,TDEEP=6,TUNY=-4.5,TUNH=.42,TUNDEP=2.2,tunEdge=new THREE.LineBasicMaterial({color:0x3dff3d,transparent:true,opacity:.8});
+let TUNG=null,TUNDIRTY=false;
+function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geometry)o.geometry.dispose()})}TUNG=new THREE.Group();scene.add(TUNG);
+ const lv=new Map(),gl=y=>{const k=y.toFixed(2);if(!lv.has(k))lv.set(k,{y,tns:[],dgs:[]});return lv.get(k)};
+ for(const tn of tunnels)if(tn.side===0&&tn.pts.length)gl(tn.y).tns.push(tn);for(const c of DUGOUTS)if(c.dug&&c.dug.tn.side===0)gl(c.dug.y).dgs.push(c);
+ for(const L of lv.values())buildLevel(L.y,L.tns,L.dgs)}
+function buildLevel(TY,TNS,DGS){
+ const L0=new Set(),TOP=new Map(),k2=(i,j)=>i*100+j;
+ const addSeg=(a,b)=>{const[i0,j0]=cellOf(a.x,a.z),[i1,j1]=cellOf(b.x,b.z),n=Math.max(Math.abs(i1-i0),Math.abs(j1-j0));for(let t=0;t<=n;t++)L0.add(k2(Math.round(i0+(i1-i0)*t/(n||1)),Math.round(j0+(j1-j0)*t/(n||1))))};
+ const shaft=(x,z)=>{const[i,j]=cellOf(x,z),c=getPit(i,j);L0.add(k2(i,j));TOP.set(k2(i,j),c&&c.p>0?c.floor:h0At(x,z))};
+ for(const tn of TNS){const P=tn.pts;if(!P.length)continue;for(let k=1;k<P.length;k++)addSeg(P[k-1],P[k]);if(P.length===1)addSeg(P[0],P[0]);shaft(P[0].x,P[0].z);if(tn.exit&&!tn.link&&P.length>1)shaft(P[P.length-1].x,P[P.length-1].z)}
+ for(const c of DGS){L0.add(k2(c.ci,c.cj));TOP.set(k2(c.ci,c.cj),c.floor)}
+ if(!L0.size)return;
+ const y0=TY-TUNH,y1=TY+TUNH,occ=(i,j,l)=>l===0?L0.has(k2(i,j)):l===1?TOP.has(k2(i,j)):false,top=(i,j)=>TOP.get(k2(i,j));
+ const lp=[],fp=[],seg=(a,b)=>lp.push(...a,...b),quad=(a,b,c,d)=>fp.push(...a,...b,...c,...a,...c,...d);
+ const X=i=>i-50,Z=j=>j-50,crease=(a,b,c,d)=>{const n=a+b+c+d;return n===1||n===3||(n===2&&a===d)};
+ let mi=99,ma=0,mj=99,mb=0;for(const k of[...L0]){const i=Math.floor(k/100),j=k%100;mi=Math.min(mi,i);ma=Math.max(ma,i);mj=Math.min(mj,j);mb=Math.max(mb,j)}
+ // horizontal edges along x (at z boundary j) and along z, for level boundaries 0 (y0),1 (y1),2 (shaft tops)
+ for(const lev of[0,1,2]){
+  for(let j=mj;j<=mb+1;j++){let run=null;for(let i=mi;i<=ma+1;i++){const a=occ(i,j-1,lev-1)|0,b=occ(i,j,lev-1)|0,c=occ(i,j-1,lev)|0,d=occ(i,j,lev)|0,on=i<=ma&&crease(a,b,c,d)&&lev<2;const y=lev===0?y0:y1;if(on&&!run)run=i;if(!on&&run!==null){seg([X(run),y,Z(j)],[X(i),y,Z(j)]);run=null}}}
+  for(let i=mi;i<=ma+1;i++){let run=null;for(let j=mj;j<=mb+1;j++){const a=occ(i-1,j,lev-1)|0,b=occ(i,j,lev-1)|0,c=occ(i-1,j,lev)|0,d=occ(i,j,lev)|0,on=j<=mb&&crease(a,b,c,d)&&lev<2;const y=lev===0?y0:y1;if(on&&!run)run=j;if(!on&&run!==null){seg([X(i),y,Z(run)],[X(i),y,Z(j)]);run=null}}}}
+ // shaft top rims
+ for(const[k,t]of TOP){const i=Math.floor(k/100),j=k%100;for(const[a,b,c,d]of[[i,j,i+1,j],[i+1,j,i+1,j+1],[i+1,j+1,i,j+1],[i,j+1,i,j]])seg([X(a),t,Z(b)],[X(c),t,Z(d)])}
+ // vertical edges at corners
+ for(let i=mi;i<=ma+1;i++)for(let j=mj;j<=mb+1;j++){
+  const o0=[occ(i-1,j-1,0),occ(i,j-1,0),occ(i-1,j,0),occ(i,j,0)].map(v=>v|0);if(crease(o0[0],o0[1],o0[2],o0[3]))seg([X(i),y0,Z(j)],[X(i),y1,Z(j)]);
+  const cs=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]],o1=cs.map(([a,b])=>occ(a,b,1)|0);if(crease(o1[0],o1[1],o1[2],o1[3])){const t=Math.max(...cs.filter(([a,b])=>occ(a,b,1)).map(([a,b])=>top(a,b)));seg([X(i),y1,Z(j)],[X(i),t,Z(j)])}}
+ // faces
+ for(const k of L0){const i=Math.floor(k/100),j=k%100,x0=X(i),x1=X(i+1),z0=Z(j),z1=Z(j+1);quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);if(!TOP.has(k))quad([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]);
+  for(const[di,dj,a,b]of[[0,-1,[x0,z0],[x1,z0]],[1,0,[x1,z0],[x1,z1]],[0,1,[x1,z1],[x0,z1]],[-1,0,[x0,z1],[x0,z0]]]){if(!L0.has(k2(i+di,j+dj)))quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]])}}
+ for(const[k,t]of TOP){const i=Math.floor(k/100),j=k%100,x0=X(i),x1=X(i+1),z0=Z(j),z1=Z(j+1);for(const[a,b]of[[[x0,z0],[x1,z0]],[[x1,z0],[x1,z1]],[[x1,z1],[x0,z1]],[[x0,z1],[x0,z0]]])quad([a[0],y1,a[1]],[b[0],y1,b[1]],[b[0],t,b[1]],[a[0],t,a[1]])}
+ const G=new THREE.Group(),fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));G.add(new THREE.Mesh(fg,tubeMat));
+ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));G.add(new THREE.LineSegments(lg,tunEdge));TUNG.add(G)}
 let uAuto=false;
 function setUview(v){uview=v;const m=terrain.material;m.transparent=v;m.opacity=v?.28:1;m.depthWrite=!v;m.needsUpdate=true;wireMat.opacity=v?.12:.3;$('bUnder').classList.toggle('on',v)}
 let geoDirty=false;
@@ -335,9 +360,8 @@ function trenchStep(u,dt){const T0=u.trench;if(!T0||u.digging||u.moving)return;c
 function surfaceSap(u){if(!u.under||!u.tn||u.route||u.tunTo)return;const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;startDig(u)}
 function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);u.pitC=c;setPit(c,.8*u.T.h,u.digP)}
 function buildDugout(c,side,yaw){const fx=Math.round(Math.sin(yaw)),fz=Math.round(Math.cos(yaw)),back=Math.abs(Math.sin(yaw))>Math.abs(Math.cos(yaw))?[-Math.sign(Math.sin(yaw)),0]:[0,-Math.sign(Math.cos(yaw))];
- const tn={side,pts:[{x:c.x,z:c.z}],len:0,exit:true,dirty:false,y:TUNY,dugout:c};c.dug={back,tn};DUGOUTS.push(c);
- const G=new THREE.Group(),add=(geo,x,y,z)=>{const mm=new THREE.Mesh(geo,tubeMat),ee=new THREE.LineSegments(new THREE.EdgesGeometry(geo),tunEdge);mm.position.set(x,y,z);ee.position.set(x,y,z);G.add(mm,ee)};
- add(new THREE.BoxGeometry(1.1,1.4,1.1),c.x,TUNY,c.z);const L=c.floor-(TUNY+.7);if(L>.05)add(new THREE.BoxGeometry(.45,L,.45),c.x+back[0]*.25,TUNY+.7+L/2,c.z+back[1]*.25);scene.add(G);c.dugG=G;pitBuild(c)}
+ const tn={side,pts:[{x:c.x,z:c.z}],len:0,exit:true,dirty:false,y:c.top-TUNDEP+TUNH,dugout:c};c.dug={back,tn,y:tn.y};DUGOUTS.push(c);
+ TUNDIRTY=true;pitBuild(c)}
 
 function crater(x,z,r,dp,force){if(GST)return;r=Math.max(.32,r*.35);dp*=.8;const near=force?[]:units.filter(u=>u.alive&&!u.T.air&&!u.under&&Math.hypot(u.x-x,u.z-z)<r+u.T.rad+.5);const i0=cl(Math.floor((x-r+W/2)/CS),0,N),i1=cl(Math.ceil((x+r+W/2)/CS),0,N),j0=cl(Math.floor((z-r+W/2)/CS),0,N),j1=cl(Math.ceil((z+r+W/2)/CS),0,N);
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(-W/2+i*CS-x,-W/2+j*CS-z);if(d<r&&!near.some(u=>Math.hypot(-W/2+i*CS-u.x,-W/2+j*CS-u.z)<u.T.rad+.4))H[idx(i,j)]-=dp*(1-d/r)}geoDirty=true}
@@ -369,7 +393,7 @@ function arrive(u){u.route=null;const tn=u.tn,h=tn.pts[tn.pts.length-1];
  else if(u.after&&Math.hypot(u.after[0]-h.x,u.after[1]-h.z)>2.5){if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;u.dest=u.after}
  u.after=null}
 function startTunnel(u,x,z){if(!u.T.sapper||!sapOn)return;let tn=u.under&&u.tn&&u.ti===u.tn.pts.length-1&&!u.route?u.tn:null;
- if(!tn){if(u.under)return;u.x=snapC(u.x);u.z=snapC(u.z);const top=h0At(u.x,u.z);tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNY};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);setPit(getPit(ci,cj,true),.44,1)}}
+ if(!tn){if(u.under)return;u.x=snapC(u.x);u.z=snapC(u.z);const top=h0At(u.x,u.z);tn={side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:top-TUNDEP+TUNH};tunnels.push(tn);{const[ci,cj]=cellOf(u.x,u.z);setPit(getPit(ci,cj,true),.44,1)}}
  if(tn.len>=TMAX-.5)return;u.tn=tn;u.ti=tn.pts.length-1;u.under=true;u.dest=null;u.route=null;u.digging=false;let tx=snapC(cl(x,-48,48)),tz=snapC(cl(z,-48,48));{const dg=DUGOUTS.find(c=>c.dug&&c.dug.tn.side===u.side&&Math.hypot(c.x-x,c.z-z)<1.6);u.linkTo=dg||null;if(dg){tx=dg.x;tz=dg.z}}const ax=tx-u.x,az=tz-u.z,pts=tn.pts,L=pts.length;
  let xFirst=Math.abs(ax)>=Math.abs(az);if(L>1){const a=pts[L-2],b=pts[L-1];if(Math.abs(b.x-a.x)>Math.abs(b.z-a.z)){if(Math.abs(ax)>.3)xFirst=true}else if(Math.abs(az)>.3)xFirst=false}
  u.tunQ=xFirst?[{x:tx,z:u.z},{x:tx,z:tz}]:[{x:u.x,z:tz},{x:tx,z:tz}];u.tunQ=u.tunQ.filter(q=>Math.hypot(q.x-u.x,q.z-u.z)>.15);if(!u.tunQ.length)u.tunQ=[{x:tx,z:tz}];
@@ -579,7 +603,7 @@ function stepUnit(u,dt){if(u.T.drone&&GST){if(u.nx!=null){const k=Math.min(1,dt*
  if(u.tunTo){const tn=u.tn,wp=u.tunQ&&u.tunQ[0]||u.tunTo,dx=wp.x-u.x,dz=wp.z-u.z,d=Math.hypot(dx,dz),hd=tn.pts[tn.pts.length-1];
   if(d<.05||tn.len>=TMAX){if(d<.05){u.x=wp.x;u.z=wp.z}hd.x=u.x;hd.z=u.z;tn.dirty=true;if(u.tunQ)u.tunQ.shift();
    if(tn.len<TMAX&&u.tunQ&&u.tunQ.length){tn.pts.push({x:u.x,z:u.z});u.ti=tn.pts.length-1}
-   else{u.tunTo=null;u.tunQ=null;u.ti=tn.pts.length-1;if(u.linkTo&&Math.hypot(u.linkTo.x-u.x,u.linkTo.z-u.z)<.2){tn.exit=true;tn.link=u.linkTo;u.linkTo=null;if(u.side===0)radio(u,'Zero, Mole, tunnel complete, linked to dugout, over.')}else if(u.side===0)radio(u,'Zero, Mole, tunnel complete, grid '+gref(u.x,u.z)+', over.')}}
+   else{u.tunTo=null;u.tunQ=null;u.ti=tn.pts.length-1;if(u.linkTo&&Math.hypot(u.linkTo.x-u.x,u.linkTo.z-u.z)<.2){tn.exit=true;tn.link=u.linkTo;u.linkTo.dug.y=tn.y;u.linkTo.dug.tn.y=tn.y;TUNDIRTY=true;u.linkTo=null;if(u.side===0)radio(u,'Zero, Mole, tunnel complete, linked to dugout, over.')}else if(u.side===0)radio(u,'Zero, Mole, tunnel complete, grid '+gref(u.x,u.z)+', over.')}}
   else{const st=Math.min(d,TS*dt);u.x+=dx/d*st;u.z+=dz/d*st;tn.len+=st;hd.x=u.x;hd.z=u.z;u.noise=2;if(u.side===0){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}u.yaw=Math.atan2(dx,dz);tn.bT=(tn.bT||0)-dt;if(tn.bT<=0){tn.bT=.4;tn.dirty=true}}
   u.moving=true;u.ent=false;return}
  if(u.route){if(!u.route.length)arrive(u);else{const q=u.tn.pts[u.route[0]],dx=q.x-u.x,dz=q.z-u.z,d=Math.hypot(dx,dz),st=u.T.speed*dt;if(d<=st){u.x=q.x;u.z=q.z;u.ti=u.route.shift()}else{u.x+=dx/d*st;u.z+=dz/d*st;u.yaw=Math.atan2(dx,dz)}}
@@ -787,11 +811,11 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   for(const[t,g]of ghosts){g.ttl-=dt;g.ic.sp.material.opacity=Math.min(1,g.ttl/5);if(g.line)g.line.material.opacity=Math.min(.35,g.ttl/10);if(g.ttl<=0)removeGhost(t)}
   for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.ttl-=dt;f.o.material.opacity=Math.max(0,f.ttl/f.max);if(f.grow){const k=1+f.grow*(1-f.ttl/f.max);if(f.spr)f.o.scale.setScalar(f.spr*k);else if(f.o.userData.s0)f.o.scale.setScalar(f.o.userData.s0*k);else{f.o.userData.s0=f.o.scale.x;f.o.scale.setScalar(f.o.scale.x*k)}}if(f.rise)f.o.position.y+=f.rise*dt;if(f.ttl<=0){scene.remove(f.o);if(f.o.isMesh&&f.o.geometry!==RINGG)f.o.geometry.dispose();f.o.material.dispose();effects.splice(i,1)}}}
  if(geoDirty){refreshGeo();refreshWire();geoDirty=false}
- for(const tn of tunnels)if(tn.side===0&&tn.dirty&&tn.pts.length>1)buildTunnel(tn);
+ if(TUNDIRTY||tunnels.some(tn=>tn.side===0&&tn.dirty)){TUNDIRTY=false;buildTunnels()}
  for(const tn of tunnels)if(tn.side===0&&tn.dirty){tn.dirty=false;if(!tn.line){tn.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xb6ffb6,dashSize:.6,gapSize:.3}));scene.add(tn.line)}tn.line.geometry.setFromPoints(tn.pts.map(q=>new THREE.Vector3(q.x,hAt(q.x,q.z)+.3,q.z)));tn.line.computeLineDistances()}
  for(const u of units)if(u.alive&&u.side===0&&u.tunTo){if(!u.headM){u.headM=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:0xb6ffb6,side:THREE.DoubleSide,transparent:true}));u.headM.rotation.x=-Math.PI/2;scene.add(u.headM)}u.headM.visible=true;u.headM.position.set(u.x,hAt(u.x,u.z)+.35,u.z);u.headM.scale.setScalar(1+.4*Math.sin(now/150));u.headM.material.opacity=.6+.4*Math.sin(now/150)}else if(u.headM)u.headM.visible=false;
  for(const u of units){if(!u.alive)continue;const show=u.side===0||vis[0].has(u);u.mesh.visible=show&&(!u.under||u.side===0);u.icon.sp.visible=show;u.drop.visible=show&&!u.under;u.icon.sp.material.opacity=u.under?.55:1;if(!show)continue;
-  let y=u.under?(u.tn?u.tn.y:hAt(u.x,u.z)-TD)-.75:u.fy();const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
+  let y=u.under?(u.tn?u.tn.y-TUNH:hAt(u.x,u.z)-TD):u.fy();const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
   if(fp&&!u.under&&!bridgeAt(u.x,u.z)){const sn=Math.sin(u.yaw),cs=Math.cos(u.yaw),[L,Wd]=fp,hh=(dx,dz)=>hAt(cl(u.x+dx,-50,50),cl(u.z+dz,-50,50)),hf=hh(sn*L,cs*L),hb=hh(-sn*L,-cs*L),hr=hh(cs*Wd,-sn*Wd),hl=hh(-cs*Wd,sn*Wd);
    const ty=Math.max(y,(hf+hb)/2,(hl+hr)/2),tp=-Math.atan2(hf-hb,2*L),tr=Math.atan2(hr-hl,2*Wd),k=Math.min(1,dt*9);u.ry=u.ry==null?ty:u.ry+(ty-u.ry)*k;u.rp=(u.rp||0)+(tp-(u.rp||0))*k;u.rr=(u.rr||0)+(tr-(u.rr||0))*k;y=Math.max(u.ry,y)}else{u.ry=null;u.rp=0;u.rr=0}
   u.mesh.position.set(u.x-Math.sin(u.yaw)*rc,y,u.z-Math.cos(u.yaw)*rc);u.mesh.rotation.order='YXZ';u.mesh.rotation.x=u.rp||0;u.mesh.rotation.z=u.rr||0;{const md=u.mesh.userData;if(u.hitT>0){u.hitT-=dt;md.mat.emissive.setHex(0xffffff)}else md.mat.emissive.copy(md.em)}if(u.mesh.userData.tube)u.mesh.userData.tube.visible=!!u.mortar;if(u.mesh.userData.rotors)for(const ro of u.mesh.userData.rotors)ro.rotation.y+=dt*30;
