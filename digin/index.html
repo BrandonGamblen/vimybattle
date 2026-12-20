@@ -177,7 +177,7 @@ const T={
  Q:{n:'Recon drone',dur:80,fire:0,range:0,vis:38,speed:14,h:.4,rad:.5,dig:0,air:1,drone:1},
  K:{n:'Strike drone',dur:40,fire:0,range:0,vis:8,speed:20,h:.3,rad:.4,dig:0,air:1,drone:1}
 };
-for(const k in T)T[k].speed=+(T[k].speed*.35).toFixed(2);
+for(const k in T)T[k].speed=+(T[k].speed*.35*.7).toFixed(3);
 const JAM=18,LIS=35,AIRH=6,DMG=1/12.5,TS=.9,TMAX=45,SIGR=20,INF='ICSGEU';
 const tunnels=[];
 const COL=[0x3dff3d,0xff7a1a],CSS=['#3dff3d','#ff7a1a'];
@@ -671,11 +671,14 @@ function coachNext(st){if(COACH!==st)return;if(st===1){COACH=2;coachShow('<b>Ste
  else{COACH=0;coachShow('Your units shoot at enemies they can see. Protect your <b>CP</b>: lose it and you lose.',true);clearTimeout(coachT);coachT=setTimeout(()=>$('coach').hidden=true,7000)}}
 let DIFF='medium',MISSION='neutral';try{DIFF=localStorage.getItem('dt-diff')||DIFF;MISSION=localStorage.getItem('dt-mis')||MISSION}catch(e){}
 const DSET={easy:{ai:3,dm:.7,as:70,sp:90},medium:{ai:1.5,dm:1,as:35,sp:50},hard:{ai:.8,dm:1.3,as:18,sp:30}};
-const MDESC={neutral:'Both sides fight it out. Destroy the enemy CP to win.',offensive:'The enemy digs in around its CP. Destroy it within 20 minutes of game time.',defensive:'The enemy attacks from the start. Keep your CP alive for 15 minutes of game time.'},MTIME={offensive:1200,defensive:900};
+const MDESC={neutral:'Both sides fight it out. Destroy the enemy CP to win.',offensive:'You attack with extra units (2 armour, 3 infantry, 2 AT). The enemy digs in around its CP. Destroy it within 20 minutes of game time.',defensive:'The enemy attacks from the start (on Hard with 2 armour, 3 infantry, 2 AT). Keep your CP alive for 15 minutes of game time.'},MTIME={offensive:1200,defensive:900};
 function showOpts(){document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d===DIFF));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===MISSION));$('mDesc').textContent=MDESC[MISSION]}
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d;try{localStorage.setItem('dt-diff',DIFF)}catch(e){}showOpts()});
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MISSION=b.dataset.m;try{localStorage.setItem('dt-mis',MISSION)}catch(e){}showOpts()});showOpts();
+function reinforce(side){const b=base[side],f=b.x<0?1:-1,role=side?'assault':undefined,add=[['A',10,-13,'Hammer-Two'],['I',5,-15,'Two-Three'],['S',14,-10,'Lancer-Two']];
+ for(const[t,dx,dz,call]of add){const u=new Unit(t,side,b.x+f*dx,b.z+f*dz,role);u.yaw=f>0?Math.PI*.75:-Math.PI*.25;if(side===0)u.call=call;units.push(u)}}
 function applyMission(){if(MP)return;const b1=base[1];let k=0;
+ if(MISSION==='offensive')reinforce(0);if(MISSION==='defensive'&&DIFF==='hard')reinforce(1);
  for(const u of units){if(u.side!==1||!u.alive||u.t==='B')continue;
   if(MISSION==='offensive'&&['assault','scout'].includes(u.role)){const a=(k++)*1.3;u.role='def';u.post=[b1.x+Math.cos(a)*(8+k),b1.z+Math.sin(a)*(8+k)]}
   if(MISSION==='defensive'&&u.role==='def')u.role='assault'}}
