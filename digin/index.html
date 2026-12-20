@@ -246,9 +246,9 @@ function soldier(m,t,k){const f=new THREE.Group(),up=new THREE.Group();f.add(up)
  if(t==='U'&&k===0){bx(f,new THREE.MeshBasicMaterial({color:0x021002}),.32,.11,.12,0,1.38,.16);bx(f,m,.36,.04,.04,0,1.38,.1);bx(f,m,.3,.1,.22,0,1.1,.42);cy(f,m,.015,.6,.12,1.7,-.32)}
 } return f}
 function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userData.em=m.emissive.clone();
- if('ICSGEU'.includes(t)){const SQ=[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]];
-  g.userData.figs=[];SQ.forEach(([x,z,ry],k)=>{const f=soldier(m,t,k);f.position.set(x,0,z);f.rotation.y=ry;f.scale.setScalar(.32);g.add(f);g.userData.figs.push(f)});
-  if(t==='I'){const tb=new THREE.Group();tb.position.set(.3,0,.32);tb.scale.setScalar(.6);tb.visible=false;g.add(tb);bx(tb,m,.45,.06,.45,0,.04,0);cy(tb,m,.07,.8,0,.38,.08,-.45);bx(tb,m,.04,.4,.04,0,.2,.28,.4);g.userData.tube=tb}}
+ if('ICSGEU'.includes(t)){const SQ='IC'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='IC'.includes(t)?.24:.32;
+  g.userData.figs=[];SQ.forEach(([x,z,ry],k)=>{const f=soldier(m,t,k);f.position.set(x,0,z);f.rotation.y=ry;f.scale.setScalar(FS);g.add(f);g.userData.figs.push(f)});
+  if(t==='I'){const tb=new THREE.Group();tb.position.set(0,0,0);tb.scale.setScalar(.6);tb.visible=false;g.add(tb);bx(tb,m,.45,.06,.45,0,.04,0);cy(tb,m,.07,.8,0,.38,.08,-.45);bx(tb,m,.04,.4,.04,0,.2,.28,.4);g.userData.tube=tb}}
  else if('QK'.includes(t)){if(t==='K'){g.scale.setScalar(.55);cy(g,m,.13,.9,0,.05,.35,Math.PI/2)}bx(g,m,.7,.22,.7,0,.2,0);bx(g,m,2,.08,.12,0,.26,0);bx(g,m,.12,.08,2,0,.26,0);const ball=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),m);ball.position.y=.04;g.add(ball);g.userData.rotors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>cy(g,m,.4,.03,x,.33,z,0,0,12))}
  else if(t==='H'){const dk=new THREE.MeshBasicMaterial({color:0x021002});
   for(const x of[-.72,.72]){cy(g,dk,.42,.2,x,.42,0,0,Math.PI/2,18);cy(g,m,.27,.22,x,.42,0,0,Math.PI/2,12);cy(g,m,.1,.28,x,.42,0,0,Math.PI/2,8);for(let k=0;k<6;k++){const sp=bx(g,m,.04,.5,.05,x,.42,0);sp.rotation.x=k*Math.PI/6}}
