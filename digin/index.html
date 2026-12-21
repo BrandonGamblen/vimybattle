@@ -333,7 +333,7 @@ function updVis(){for(const s of[0,1]){const prev=vis[s];const nv=new Set();for(
  if(s===0){for(const t of prev)if(!nv.has(t)&&t.alive)addGhost(t);for(const t of nv){removeGhost(t);if(!prev.has(t)){if(clock<1||clock-(t.rep??-99)<25){t.rep=t.rep??clock;continue}t.rep=clock;let sp=null,bd=1e9;for(const o of units)if(o.alive&&o.side===0&&seen(o,t)){const d=Math.hypot(o.x-t.x,o.z-t.z);if(d<bd){bd=d;sp=o}}const v=clock-lastContact>3?1:0;lastContact=clock;radio(sp,'Zero, '+callOf(sp)+', contact, '+edesc(t)+', grid '+gref(t.x,t.z)+', over.',{v})}}}vis[s]=nv}}
 function setGhost(key,x,z,ttl,link){let g=ghosts.get(key);if(!g){g={ic:makeIcon(null),ttl:0,x,z};g.ic.sp.userData.ghost=g;ghosts.set(key,g)}g.ttl=Math.max(g.ttl,ttl);g.x=cl(x,-HW+1,HW-1);g.z=cl(z,-HW+1,HW-1);g.ic.sp.position.set(g.x,GY,g.z);
  if(link&&base[1].alive){if(!g.line){g.line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xff7a1a,transparent:true,opacity:.35}));scene.add(g.line)}g.line.geometry.setFromPoints([new THREE.Vector3(base[1].x,GY,base[1].z),new THREE.Vector3(g.x,GY,g.z)])}}
-function addGhost(t){setGhost(t,t.x,t.z,25)}
+function addGhost(t){if(t.T.air||t.side===0)return;setGhost(t,t.x,t.z,25)}
 function removeGhost(t){const g=ghosts.get(t);if(g){scene.remove(g.ic.sp);if(g.line)scene.remove(g.line);g.ic.tex.dispose();ghosts.delete(t)}}
 function ant(u){return u.fy()+(u.t==='B'?4.85:u.T.sigs?2.6:u.T.drone?.3:u.T.h+.3)}
 const blk=(a,b)=>cliffBlocks(a,ant(a),b,ant(b));
@@ -615,7 +615,7 @@ function buzzUpd(){if(!AC)return;let best=null,bd=1e9;for(const u of units)if(u.
   f.connect(am);am.connect(g);if(pn){g.connect(pn);pn.connect(master)}else g.connect(master);for(const o of src)o.start();buzz={g,pn,src,osc,md,base:osc.map(o=>o.frequency.value)}}
  const t=AC.currentTime;if(!best||bd>30||!sndOn||paused||md==='off'){buzz.g.gain.setTargetAtTime(0,t,.1);return}const pl=place(best.x,best.z);buzz.g.gain.setTargetAtTime((md==='real'?.014:.02)*pl.v,t,.1);if(buzz.pn)buzz.pn.pan.setTargetAtTime(pl.p,t,.1);const k=best.t==='K'?1.35:1;buzz.osc.forEach((o,i)=>o.frequency.setTargetAtTime(buzz.base[i]*k*(1+.01*Math.sin(t*3+i)),t,.2))}
 function heardBy(u,R){for(const e of units)if(e.alive&&e.side!==u.side&&!e.T.air&&(e.x-u.x)**2+(e.z-u.z)**2<R*R)return true;return false}
-function strike(u,x,z,dmg,o={}){if(!o.gren&&heardBy(u,o.small?60:100)){const j=()=>(Math.random()-.5)*(o.small?8:12);if(u.side===0&&!aiFix.has(u))aiFix.set(u,{x:u.x+j(),z:u.z+j(),ttl:15});else if(!vis[0].has(u))setGhost(u,u.x+j(),u.z+j(),15)}
+function strike(u,x,z,dmg,o={}){if(!o.gren&&heardBy(u,o.small?60:100)){const j=()=>(Math.random()-.5)*(o.small?8:12);if(u.side===0){if(!aiFix.has(u))aiFix.set(u,{x:u.x+j(),z:u.z+j(),ttl:15})}else if(!vis[0].has(u))setGhost(u,u.x+j(),u.z+j(),15)}
  const rg=Math.hypot(x-u.x,z-u.z),sc=o.gren?.5:o.small?.4+rg*.01:.6+rg*.012,sx=cl(x+(Math.random()-.5)*sc,-HW+1,HW-1),sz=cl(z+(Math.random()-.5)*sc,-HW+1,HW-1);
  const a=new THREE.Vector3(u.x+Math.sin(u.yaw)*1.1,u.fy()+u.T.h*.85,u.z+Math.cos(u.yaw)*1.1),b=new THREE.Vector3(sx,hAt(sx,sz),sz),d=a.distanceTo(b);
  if(!o.gren)sfx(o.small?'mortar':'arty',u.x,u.z);
