@@ -247,7 +247,7 @@ function soldier(m,t,k){const f=new THREE.Group(),up=new THREE.Group();f.add(up)
 } return f}
 function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userData.em=m.emissive.clone();
  if('ICSGEU'.includes(t)){const SQ='IC'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='IC'.includes(t)?.24:.32;
-  g.userData.figs=[];SQ.forEach(([x,z,ry],k)=>{const f=soldier(m,t,k);f.position.set(x,0,z);f.rotation.y=ry;f.scale.setScalar(FS);g.add(f);g.userData.figs.push(f)});
+  g.userData.figs=[];SQ.forEach(([x,z,ry],k)=>{const f=soldier(m,t,k);f.position.set(x,0,z);f.userData.bx=x;f.userData.bz=z;g.userData.grid='IC'.includes(t);f.rotation.y=ry;f.scale.setScalar(FS);g.add(f);g.userData.figs.push(f)});
   if(t==='I'){const tb=new THREE.Group();tb.position.set(0,0,0);tb.scale.setScalar(.6);tb.visible=false;g.add(tb);bx(tb,m,.45,.06,.45,0,.04,0);cy(tb,m,.07,.8,0,.38,.08,-.45);bx(tb,m,.04,.4,.04,0,.2,.28,.4);g.userData.tube=tb}}
  else if('QK'.includes(t)){if(t==='K'){g.scale.setScalar(.55);cy(g,m,.13,.9,0,.05,.35,Math.PI/2)}bx(g,m,.7,.22,.7,0,.2,0);bx(g,m,2,.08,.12,0,.26,0);bx(g,m,.12,.08,2,0,.26,0);const ball=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),m);ball.position.y=.04;g.add(ball);g.userData.rotors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>cy(g,m,.4,.03,x,.33,z,0,0,12))}
  else if(t==='H'){const dk=new THREE.MeshBasicMaterial({color:0x021002});
@@ -711,8 +711,8 @@ function syncRings(){const need=sel.size*3;while(rings.length<need)rings.push(ri
  for(;i<rings.length;i++)rings[i].visible=false}
 
 let tgt=new THREE.Vector3(-44,0,44),dist=60,yaw=-Math.PI/4,pitch=0.42,camGoal=null;
-function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.figs;if(!F)continue;const run=u.moving&&!paused&&!over;
-  for(const f of F){const d=f.userData;if(run)d.ph+=dt*(7+u.T.speed*2);const a=run?Math.sin(d.ph):0,w=d.amp=(d.amp||0)+((run?1:0)-(d.amp||0))*Math.min(1,dt*8);
+function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.figs;if(!F)continue;const run=u.moving&&!paused&&!over,gc=u.mesh.userData.grid?Math.cos(u.yaw):0,gs=u.mesh.userData.grid?Math.sin(u.yaw):0;
+  for(const f of F){const d=f.userData;if(u.mesh.userData.grid){f.position.x=d.bx*gc-d.bz*gs;f.position.z=d.bx*gs+d.bz*gc}if(run)d.ph+=dt*(7+u.T.speed*2);const a=run?Math.sin(d.ph):0,w=d.amp=(d.amp||0)+((run?1:0)-(d.amp||0))*Math.min(1,dt*8);
    d.legs[0].rotation.x=a*.75*w;d.legs[1].rotation.x=-a*.75*w;const th=.2*w,hy=.8465;d.up.rotation.x=th;d.up.position.y=hy*(1-Math.cos(th))+Math.abs(Math.cos(d.ph))*.07*w;d.up.position.z=-hy*Math.sin(th)}}}
 function focusOn(u){if(!u)return;camGoal={u,dist:Math.max(5,u.T.rad*10),t:0}}
 function camStep(dt){if(!camGoal)return;const u=camGoal.u;if(!u.alive){camGoal=null;return}const k=Math.min(1,dt*4);tgt.x+=(u.x-tgt.x)*k;tgt.z+=(u.z-tgt.z)*k;if(camGoal.t<1.5){dist+=(camGoal.dist-dist)*k;pitch+=(.45-pitch)*k}camGoal.t+=dt}
