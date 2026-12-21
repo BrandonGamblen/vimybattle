@@ -599,7 +599,7 @@ const MR=200,MMIN=8,MEFF=100,FOOT={A:[.46,.3],B:[.47,.27],R:[.3,.2],H:[.3,.22]};
 function aimOK(u,x,z,need){u.aimAt=[x,z];let d=Math.atan2(x-u.x,z-u.z)-u.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));return!need||Math.abs(d)<.2}
 function rnd(u,p){if(p===u.forceP){if(!u.fm&&u.side===0)radio(u,'Zero, '+u.call+', shot, over.');u.fm=(u.fm||6)-1;if(u.fm<=0){u.forceP=null;u.fm=0;if(u.side===0)radio(u,u.call+', rounds complete, out.',{v:1})}}else if(!p.T)p.rds=(p.rds||0)+1}
 function rangeF(d,eff,max){return d<=eff?1:d>=max?.03:1-.97*(d-eff)/(max-eff)}
-function wpnFor(u,e){if(e.T.air)return{eff:6,max:10,min:0,k:'rifle',mul:1};if(u.t==='A')return e.T.veh?{eff:200,max:200,min:0,k:'cannon',mul:1}:{eff:100,max:150,min:0,k:'rifle',mul:.5};if(u.T.at)return e.T.veh?{eff:120,max:120,min:7,k:'at',mul:3}:{eff:50,max:70,min:0,k:'rifle',mul:.5};return{eff:u.T.eff||u.T.range,max:u.T.range,min:u.T.min||0,k:'rifle',mul:1}}
+function wpnFor(u,e){if(e.T.air)return{eff:3,max:5,min:0,k:'rifle',mul:1};if(u.t==='A')return e.T.veh?{eff:200,max:200,min:0,k:'cannon',mul:1}:{eff:100,max:150,min:0,k:'rifle',mul:.5};if(u.T.at)return e.T.veh?{eff:120,max:120,min:7,k:'at',mul:3}:{eff:50,max:70,min:0,k:'rifle',mul:.5};return{eff:u.T.eff||u.T.range,max:u.T.range,min:u.T.min||0,k:'rifle',mul:1}}
 function fire(u,dt){if(!u.T.fire||u.under||u.shelter||u.crawl)return;u.cd-=dt;
  if(u.mortar){if(u.moving){u.mset=5;return}if(u.mset>0){u.mset-=dt;return}if(u.cd>0)return;let p=null,bd=1e9;
   const ok=(x,z)=>{const d=Math.hypot(x-u.x,z-u.z);return d>=MMIN&&d<=MR?d:0};
