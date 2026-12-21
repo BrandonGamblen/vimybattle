@@ -171,18 +171,27 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
  for(const tn of tunnels){if(tn.side!==0||!tn.pts.length)continue;const P=tn.pts;for(let k=1;k<P.length;k++)addSeg(P[k-1],P[k]);if(P.length===1)addSeg(P[0],P[0]);if(!tn.branch)shaft(P[0].x,P[0].z);if(tn.exit&&!tn.link&&P.length>1)shaft(P[P.length-1].x,P[P.length-1].z)}
  for(const c of DUGOUTS)if(c.dug&&c.dug.tn.side===0){L0.add(k2(c.ci,c.cj));TOP.set(k2(c.ci,c.cj),c.floor)}
  if(!L0.size)return;
- const lp=[],fp=[],seg=(a,b)=>lp.push(...a,...b),quad=(a,b,c,d)=>fp.push(...a,...b,...c,...a,...c,...d),X=i=>i-HW,Z=j=>j-HW;
- for(const k of L0){const i=Math.floor(k/CK),j=k%CK,f=F(i,j),c=f+TH,x0=X(i),x1=X(i+1),z0=Z(j),z1=Z(j+1),top=TOP.get(k);
-  quad([x0,f,z0],[x1,f,z0],[x1,f,z1],[x0,f,z1]);if(top==null)quad([x0,c,z0],[x1,c,z0],[x1,c,z1],[x0,c,z1]);
-  const sides=[[0,-1,[x0,z0],[x1,z0]],[1,0,[x1,z0],[x1,z1]],[0,1,[x1,z1],[x0,z1]],[-1,0,[x0,z1],[x0,z0]]];
-  for(const[di,dj,a,b]of sides){const nk=k2(i+di,j+dj),has=L0.has(nk);
-   if(!has){quad([a[0],f,a[1]],[b[0],f,b[1]],[b[0],c,b[1]],[a[0],c,a[1]]);seg([a[0],f,a[1]],[b[0],f,b[1]]);if(top==null)seg([a[0],c,a[1]],[b[0],c,b[1]])}
-   else{const nf=F(i+di,j+dj);if(nf>f+.001){const hi=Math.min(nf,c);quad([a[0],f,a[1]],[b[0],f,b[1]],[b[0],nf,b[1]],[a[0],nf,a[1]]);seg([a[0],f,a[1]],[b[0],f,b[1]]);seg([a[0],nf,a[1]],[b[0],nf,b[1]]);if(nf+TH>c&&!TOP.has(nk)||nf>c){const lo=Math.max(c,nf);if(top==null){quad([a[0],c,a[1]],[b[0],c,b[1]],[b[0],nf+TH,b[1]],[a[0],nf+TH,a[1]]);seg([a[0],c,a[1]],[b[0],c,b[1]])}seg([a[0],nf+TH,a[1]],[b[0],nf+TH,b[1]])}}}}
-  if(top!=null){for(const[a,b]of[[[x0,z0],[x1,z0]],[[x1,z0],[x1,z1]],[[x1,z1],[x0,z1]],[[x0,z1],[x0,z0]]]){quad([a[0],c,a[1]],[b[0],c,b[1]],[b[0],top,b[1]],[a[0],top,a[1]]);seg([a[0],top,a[1]],[b[0],top,b[1]])}for(const[a,b]of[[x0,z0],[x1,z0],[x1,z1],[x0,z1]])seg([a,c,b],[a,top,b])}}
- // vertical corner creases
- const corners=new Set();for(const k of L0){const i=Math.floor(k/CK),j=k%CK;for(const[a,b]of[[i,j],[i+1,j],[i,j+1],[i+1,j+1]])corners.add(a*CK+b)}
- for(const v of corners){const i=Math.floor(v/CK),j=v%CK,cs=[[i-1,j-1],[i,j-1],[i-1,j],[i,j]],o=cs.map(([a,b])=>L0.has(k2(a,b))?1:0),n=o[0]+o[1]+o[2]+o[3];
-  if(n===1||n===3||(n===2&&o[0]===o[3])){const fl=cs.filter((c,q)=>o[q]).map(([a,b])=>F(a,b));seg([X(i),Math.min(...fl),Z(j)],[X(i),Math.max(...fl)+TH,Z(j)])}}
+ const lp=[],fp=[],seg=(a,b)=>lp.push(...a,...b),quad=(a,b,c,d)=>fp.push(...a,...b,...c,...a,...c,...d),X=i=>i-HW,Z=j=>j-HW,TW=.06,THh=.2;
+ // narrow galleries: 1.2 m wide, 2 m high, running cell centre to cell centre; dugouts get a 3 m chamber
+ const wall=(x0,z0,x1,z1,y0,y1)=>{quad([x0,y0,z0],[x1,y0,z1],[x1,y1,z1],[x0,y1,z0]);seg([x0,y0,z0],[x1,y0,z1]);seg([x0,y1,z0],[x1,y1,z1])};
+ const flat=(x0,z0,x1,z1,y)=>quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1]);
+ for(const k of L0){const i=Math.floor(k/CK),j=k%CK,f=F(i,j),c=f+THh,cx=X(i)+.5,cz=Z(j)+.5,top=TOP.get(k),dg=DUGOUTS.find(d=>d.dug&&d.ci===i&&d.cj===j),hw=dg?.15:TW;
+  const nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([di,dj])=>({di,dj,has:L0.has(k2(i+di,j+dj)),nf:L0.has(k2(i+di,j+dj))?F(i+di,j+dj):0}));
+  // centre square
+  flat(cx-hw,cz-hw,cx+hw,cz+hw,f);if(top==null)flat(cx-hw,cz-hw,cx+hw,cz+hw,c);
+  for(const n of nb){const px=n.dj,pz=n.di; // perpendicular
+   const ex=cx+n.di*hw,ez=cz+n.dj*hw;
+   if(!n.has){wall(ex-px*hw,ez-pz*hw,ex+px*hw,ez+pz*hw,f,c);continue}
+   // arm from centre square edge to cell edge
+   const ax=cx+n.di*.5,az=cz+n.dj*.5,ox=px*TW,oz=pz*TW;
+   if(hw>TW){wall(ex-px*hw,ez-pz*hw,ex-ox,ez-oz,f,c);wall(ex+ox,ez+oz,ex+px*hw,ez+pz*hw,f,c)}
+   flat(Math.min(ex-ox,ax+ox),Math.min(ez-oz,az+oz),Math.max(ex-ox,ax+ox),Math.max(ez-oz,az+oz),f);if(top==null||true)flat(Math.min(ex-ox,ax+ox),Math.min(ez-oz,az+oz),Math.max(ex-ox,ax+ox),Math.max(ez-oz,az+oz),c);
+   wall(ex-ox,ez-oz,ax-ox,az-oz,f,c);wall(ex+ox,ez+oz,ax+ox,az+oz,f,c);
+   // level change: short vertical shaft at the cell edge on the lower side
+   if(n.nf>f+.001){const y1=n.nf+THh;for(const[a,b,cc,d]of[[ax-ox,az-oz,ax+ox,az+oz]])wall(a,b,cc,d,c,n.nf);wall(ax-ox,az-oz,ax-ox-n.di*TW*2,az-oz-n.dj*TW*2,c,y1);wall(ax+ox,az+oz,ax+ox-n.di*TW*2,az+oz-n.dj*TW*2,c,y1);seg([ax-ox,c,az-oz],[ax-ox,y1,az-oz]);seg([ax+ox,c,az+oz],[ax+ox,y1,az+oz])}}
+  // shaft up to the surface / trench floor
+  if(top!=null){const s0=TW;for(const[a,b,cc,d]of[[cx-s0,cz-s0,cx+s0,cz-s0],[cx+s0,cz-s0,cx+s0,cz+s0],[cx+s0,cz+s0,cx-s0,cz+s0],[cx-s0,cz+s0,cx-s0,cz-s0]])wall(a,b,cc,d,c,top);
+   if(hw>s0)quad([cx-hw,c,cz-hw],[cx+hw,c,cz-hw],[cx+hw,c,cz+hw],[cx-hw,c,cz+hw])}}
  const G=new THREE.Group(),fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));G.add(new THREE.Mesh(fg,tubeMat));
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));G.add(new THREE.LineSegments(lg,tunEdge));
  {const sp=[],bp=[],sy=(x,z)=>hAt(x,z)+.05;for(const k of L0){const i=Math.floor(k/CK),j=k%CK,cx=X(i)+.5,cz=Z(j)+.5;
@@ -850,7 +859,7 @@ function poseOf(u){if(u.moving&&!paused&&!over)return'walk';const pc=INF.include
  if(u.ent||slot&&pc.p>.5)return u.shelter?'seat':u.mortar?'crouch':'aim';return clock-(u.lastHit??-99)<10?'prone':'kneel'}
 function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.figs;if(!F||!u.mesh.visible)continue;const run=u.moving&&!paused&&!over,gc=Math.cos(u.yaw),gs=Math.sin(u.yaw),grid=u.mesh.userData.grid,fa=grid?faceOf(u):0,P=poseOf(u),k8=Math.min(1,dt*7);
   const pc=INF.includes(u.t)&&getPit(...cellOf(u.x,u.z)),slot=pc&&pc.slots!=null,step=slot&&P==='aim'?.03:0,fa1=slot?pc.slots:0;
-  F.forEach((f,fi)=>{const d=f.userData,rg=d.rig;if(!rg)return;let oy=0;if(grid){const t=teamW(fa,fi>>1),sd=(fi&1?1:-1)*.045,bx=t.x+t.vz*sd+t.vx*.015,bz=t.z-t.vx*sd+t.vz*.015;f.position.x=bx*gc-bz*gs;f.position.z=bx*gs+bz*gc;oy=hAt(cl(u.x+bx,-HW,HW),cl(u.z+bz,-HW,HW))-hAt(u.x,u.z);f.rotation.y=u.moving?0:t.yaw-u.yaw}else if(slot&&!run){const sx=Math.sin(fa1),sz=Math.cos(fa1),o=(fi-(F.length-1)/2)*.09,bx=sz*o+sx*.015,bz=-sx*o+sz*.015;f.position.x=bx*gc-bz*gs;f.position.z=bx*gs+bz*gc;f.rotation.y=fa1-u.yaw}else if(d.bx!=null){f.position.x=d.bx;f.position.z=d.bz;f.rotation.y=0}
+  F.forEach((f,fi)=>{const d=f.userData,rg=d.rig;if(!rg)return;let oy=0;if(grid){const t=teamW(fa,fi>>1),sd=(fi&1?1:-1)*.045,bx=t.x+t.vz*sd+t.vx*.015,bz=t.z-t.vx*sd+t.vz*.015;f.position.x=bx*gc-bz*gs;f.position.z=bx*gs+bz*gc;oy=hAt(cl(u.x+bx,-HW,HW),cl(u.z+bz,-HW,HW))-hAt(u.x,u.z);f.rotation.y=u.moving?0:t.yaw-u.yaw}else if(u.under){f.position.x=0;f.position.z=-(fi-(F.length-1)/2)*.09;f.rotation.y=0}else if(slot&&!run){const sx=Math.sin(fa1),sz=Math.cos(fa1),o=(fi-(F.length-1)/2)*.09,bx=sz*o+sx*.015,bz=-sx*o+sz*.015;f.position.x=bx*gc-bz*gs;f.position.z=bx*gs+bz*gc;f.rotation.y=fa1-u.yaw}else if(d.bx!=null){f.position.x=d.bx;f.position.z=d.bz;f.rotation.y=0}
    if(run)d.ph+=dt*(5+u.T.speed*1.6);const tgt=P==='walk'?walkPose(d.ph):POSES[P==='aim'&&!slot&&!u.ent?'aim':P]||POSES.stand;
    d.q=d.q&&!run?blendPose(d.q,tgt,k8):tgt;if(d.q.rifle!==tgt.rifle)d.q.rifle=tgt.rifle;rg.apply(d.q);d.py=(d.py||0)+(step-(d.py||0))*k8;f.position.y=oy+d.py})}}
 function focusOn(u){if(!u)return;camGoal={u,dist:Math.max(5,u.T.rad*10),t:0}}
