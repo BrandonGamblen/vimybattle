@@ -160,8 +160,8 @@ pitCut(terrain.material,'terrPit');
 refreshWire();const wireMat=new THREE.LineBasicMaterial({color:0x2fbf2f,transparent:true,opacity:0.3});pitCut(wireMat,'wirePit');scene.add(new THREE.LineSegments(wgeo,wireMat));
 let uview=false;const tubeMat=new THREE.MeshBasicMaterial({color:0x062606,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide}),tubeWire=new THREE.MeshBasicMaterial({color:0x3dff3d,wireframe:true,transparent:true,opacity:.6});const TD=1.5,TDEEP=6,TUNY=-4.5,TUNH=.42,TUNDEP=2.2,ROCK=2.6,TUNL=(()=>{let m=1e9;for(let k=0;k<H0.length;k++)if(H0[k]<m)m=H0[k];return m})()-TUNDEP+TUNH,tunEdge=new THREE.LineBasicMaterial({color:0x3dff3d,transparent:true,opacity:.8});
 let TUNG=null,TUNDIRTY=false;
-const TLEV=new Map(),TSTEP=.5,TH=.84;
-function lvAt(ci,cj){const[x,z]=cellC(ci,cj);return Math.floor((h0At(x,z)-.5-TH)/TSTEP)*TSTEP}
+const TLEV=new Map(),TSTEP=.25,TH=.84;
+function lvAt(ci,cj){const[x,z]=cellC(ci,cj);return Math.floor((h0At(x,z)-.534)/TSTEP)*TSTEP}
 function tlev(ci,cj,prev){const k=ci*CK+cj;if(TLEV.has(k))return TLEV.get(k);let v=lvAt(ci,cj);if(prev!=null)v=cl(v,prev-TSTEP,prev+TSTEP);TLEV.set(k,v);return v}
 function floorAt(x,z){const[i,j]=cellOf(x,z),k=i*CK+j;return TLEV.has(k)?TLEV.get(k):lvAt(i,j)}
 function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geometry)o.geometry.dispose()})}TUNG=null;
