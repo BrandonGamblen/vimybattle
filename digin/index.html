@@ -715,7 +715,7 @@ function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.f
   for(const f of F){const d=f.userData;if(u.mesh.userData.grid){f.position.x=d.bx*gc-d.bz*gs;f.position.z=d.bx*gs+d.bz*gc}if(run)d.ph+=dt*(7+u.T.speed*2);const a=run?Math.sin(d.ph):0,w=d.amp=(d.amp||0)+((run?1:0)-(d.amp||0))*Math.min(1,dt*8);
    d.legs[0].rotation.x=a*.75*w;d.legs[1].rotation.x=-a*.75*w;const th=.2*w,hy=.8465;d.up.rotation.x=th;d.up.position.y=hy*(1-Math.cos(th))+Math.abs(Math.cos(d.ph))*.07*w;d.up.position.z=-hy*Math.sin(th)}}}
 function focusOn(u){if(!u)return;camGoal={u,dist:Math.max(5,u.T.rad*10),t:0}}
-function camStep(dt){if(!camGoal)return;const u=camGoal.u;if(!u.alive){camGoal=null;return}const k=Math.min(1,dt*4);tgt.x+=(u.x-tgt.x)*k;tgt.z+=(u.z-tgt.z)*k;if(camGoal.t<1.5){dist+=(camGoal.dist-dist)*k;pitch+=(.45-pitch)*k}camGoal.t+=dt}
+function camStep(dt){if(!camGoal)return;const u=camGoal.u;if(!u.alive||(u.side===0&&!sel.has(u))){camGoal=null;return}const k=Math.min(1,dt*4);tgt.x+=(u.x-tgt.x)*k;tgt.z+=(u.z-tgt.z)*k;if(camGoal.t<1.5){dist+=(camGoal.dist-dist)*k;pitch+=(.45-pitch)*k}camGoal.t+=dt}
 function placeCam(){{const gy=hAt(cl(tgt.x,-HW+.1,HW-.1),cl(tgt.z,-HW+.1,HW-.1));tgt.y+=(gy-(uview?3.5:0)-tgt.y)*.15}camera.position.set(tgt.x+dist*Math.cos(pitch)*Math.sin(yaw),tgt.y+dist*Math.sin(pitch),tgt.z+dist*Math.cos(pitch)*Math.cos(yaw));camera.lookAt(tgt)}
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
