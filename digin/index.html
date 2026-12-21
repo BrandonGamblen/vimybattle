@@ -237,46 +237,74 @@ const MANP=(()=>{const D={"lo":[-0.39082,-0.00036,-0.13218],"hi":[0.33422,1.6340
 const HELMG=new THREE.SphereGeometry(.155,12,6,0,Math.PI*2,0,Math.PI/2);
 function stick(g,m,a,b,r,seg=6,box){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),L=A.distanceTo(B),o=new THREE.Mesh(box?new THREE.BoxGeometry(r*1.4,r*2,L):new THREE.CylinderGeometry(r,r,L,seg).rotateX(Math.PI/2),m);o.position.copy(A).add(B).multiplyScalar(.5);o.lookAt(g.localToWorld?B:B);g.add(o);return o}
 // Articulated soldier: true size in metres (1.78 m), forward +z, right hand on -x.
+// Articulated soldier: true size in metres (1.78 m), forward +z, right hand on -x.
 function makeRig(m,opt={}){
- const V=(x,y,z)=>new THREE.Vector3(x,y,z),G=()=>new THREE.Group(),dk=opt.dark||m;
- const box=(p,w,h,d,x,y,z,mm=m,rx=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm);o.position.set(x,y,z);o.rotation.x=rx;p.add(o);return o};
- const cyl=(p,r0,r1,l,x,y,z,mm=m,seg=7)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,l,seg),mm);o.position.set(x,y,z);p.add(o);return o};
- const sph=(p,r,x,y,z,mm=m,s=7)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,s,Math.max(4,s-2)),mm);o.position.set(x,y,z);p.add(o);return o};
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z),G=()=>new THREE.Group(),dk=opt.dark||m,wk=opt.weap||dk;
+ // build parts into a temp group, then bake each bone into one mesh per material (fewer draw calls)
+ const bake=(bone,parts)=>{const by=new Map();parts.updateMatrixWorld(true);parts.traverse(o=>{if(!o.isMesh)return;let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(g)});
+  for(const[mm,gs]of by){let n=0;for(const g of gs)n+=g.attributes.position.count;const pa=new Float32Array(n*3);let k=0;for(const g of gs){pa.set(g.attributes.position.array,k);k+=g.attributes.position.array.length}const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(pa,3));mg.computeVertexNormals();bone.add(new THREE.Mesh(mg,mm))}};
+ const P_=()=>new THREE.Group();
+ const box=(p,w,h,d,x,y,z,mm=m,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);p.add(o);return o};
+ const cyl=(p,r0,r1,l,x,y,z,mm=m,seg=8,rx=0,rz=0,sx=1,sz=1)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,l,seg),mm);o.position.set(x,y,z);o.rotation.set(rx,0,rz);o.scale.set(sx,1,sz);p.add(o);return o};
+ const sph=(p,r,x,y,z,mm=m,s=8,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,s,Math.max(4,s-2)),mm);o.position.set(x,y,z);o.scale.set(sx,sy,sz);p.add(o);return o};
  const L={hip:.93,thigh:.45,shin:.44,torso:.5,ua:.29,fa:.27,shW:.19,hipW:.1};
  const F=G(),P=G();F.add(P);
- // pelvis + torso
- box(P,.32,.18,.22,0,.02,0);
+ {const q=P_();cyl(q,.15,.16,.2,0,.02,0,m,10,0,0,1,.75);for(const s of[-1,1]){box(q,.06,.1,.05,s*.15,0,.03,dk)}box(q,.34,.05,.25,0,.1,0,dk);bake(P,q)} // pelvis, battle belt, side pouches
  const T=G();P.add(T);
- box(T,.36,.3,.24,0,.34,0);box(T,.3,.2,.22,0,.15,0);          // chest, waist
- box(T,.37,.07,.26,0,.04,0,dk);for(const x of[-.11,0,.11])box(T,.08,.08,.05,x,.06,.14,dk); // belt, pouches
- for(const x of[-.1,.1])box(T,.04,.42,.02,x,.27,.125,dk);      // webbing straps
- if(opt.pack)box(T,.3,.34,.14,0,.32,-.19);else box(T,.22,.12,.08,0,.12,-.15); // pack / butt pack
- cyl(T,.05,.055,.08,0,.53,0);                                   // neck
- const H=G();H.position.set(0,.6,0);T.add(H);
- sph(H,.1,0,.05,.01);
- {const hm=new THREE.Mesh(new THREE.SphereGeometry(.135,10,6,0,Math.PI*2,0,Math.PI/2),m);hm.position.set(0,.09,0);hm.scale.set(1,.85,1.08);H.add(hm);cyl(H,.15,.15,.018,0,.09,0,m,10)}
- // arms
- const arm=(s)=>{const S=G();S.position.set(s*L.shW,.47,0);T.add(S);sph(S,.06,0,0,0);
-  const U=G();S.add(U);cyl(U,.055,.048,L.ua,0,-L.ua/2,0);sph(U,.048,0,-L.ua,0);
-  const Fa=G();Fa.position.y=-L.ua;U.add(Fa);cyl(Fa,.046,.04,L.fa,0,-L.fa/2,0);box(Fa,.07,.09,.05,0,-L.fa-.03,0);return{S,U,Fa}};
+ {const q=P_();
+  cyl(q,.15,.2,.48,0,.3,0,m,10,0,0,1,.68);                       // torso (tapered, oval)
+  sph(q,.07,-.17,.5,0,m,8);sph(q,.07,.17,.5,0,m,8);               // shoulders
+  box(q,.34,.36,.07,0,.33,.12,dk);box(q,.34,.38,.06,0,.34,-.13,dk); // plate carrier front/back
+  cyl(q,.205,.205,.14,0,.2,0,dk,12,0,0,1,.72);                     // cummerbund
+  for(const s of[-1,1])box(q,.06,.04,.26,s*.13,.53,0,dk);           // shoulder straps
+  for(const x of[-.11,0,.11]){box(q,.08,.13,.05,x,.22,.17,dk);box(q,.06,.02,.052,x,.29,.17,wk)} // 3 mag pouches + flaps
+  box(q,.16,.09,.03,0,.44,.165,dk);                                // admin pouch
+  box(q,.07,.16,.07,.2,.26,-.02,dk);cyl(q,.006,.006,.5,.21,.55,-.05,wk,4); // radio + whip
+  box(q,.06,.12,.05,-.2,.24,.02,dk);                               // IFAK
+  if(opt.pack){box(q,.3,.36,.16,0,.34,-.24,dk);box(q,.24,.12,.05,0,.22,-.33,dk);cyl(q,.03,.03,.28,0,.5,-.32,wk,6,0,Math.PI/2)}
+  else box(q,.22,.24,.06,0,.36,-.19,dk);                           // hydration carrier
+  cyl(q,.05,.058,.09,0,.56,0,m,8);                                 // neck
+  if(opt.kind==='S'&&opt.k===0){cyl(q,.05,.05,1.05,-.15,.58,.08,dk,10,Math.PI/2);cyl(q,.065,.065,.12,-.15,.58,.6,wk,10,Math.PI/2);box(q,.05,.12,.06,-.15,.5,.2,wk)}
+  if(opt.kind==='G'&&opt.k===0){box(q,.3,.4,.17,0,.33,-.24,dk);cyl(q,.008,.008,1.3,.1,1.05,-.28,wk,4);cyl(q,.008,.008,.8,-.1,.8,-.28,wk,4)}
+  if(opt.kind==='U'&&opt.k===0){box(q,.28,.18,.05,0,.27,.2,wk);for(const s of[-1,1])cyl(q,.012,.012,.12,s*.11,.4,.2,wk,4)}
+  bake(T,q)}
+ const H=G();H.position.set(0,.62,0);T.add(H);
+ {const q=P_();sph(q,.095,0,.04,.005,m,10,1,1.1,1.05);box(q,.13,.06,.09,0,-.02,.04,m);            // head, jaw
+  const hm=new THREE.Mesh(new THREE.SphereGeometry(.13,12,7,0,Math.PI*2,0,Math.PI*.55),dk);hm.position.set(0,.06,-.005);hm.scale.set(1,.9,1.08);q.add(hm);   // high-cut helmet shell
+  for(const s of[-1,1]){box(q,.02,.035,.15,s*.122,.06,0,wk);cyl(q,.045,.045,.04,s*.11,.0,0,wk,10,0,Math.PI/2)}   // rails, ear-pro cups
+  box(q,.07,.05,.035,0,.12,.13,wk);box(q,.05,.04,.06,0,.1,.165,wk);                                                // NVG shroud + mount
+  box(q,.18,.025,.02,0,.025,.1,wk);                                                                               // glasses
+  bake(H,q)}
+ const arm=(s)=>{const S=G();S.position.set(s*L.shW,.47,0);T.add(S);const U=G();S.add(U);
+  {const q=P_();cyl(q,.058,.048,L.ua,0,-L.ua/2,0,m,8);box(q,.065,.07,.05,s*.03,-.08,0,dk);sph(q,.05,0,-L.ua,0,m,8);bake(U,q)}  // sleeve + shoulder pocket
+  const Fa=G();Fa.position.y=-L.ua;U.add(Fa);
+  {const q=P_();cyl(q,.048,.038,L.fa,0,-L.fa/2,0,m,8);cyl(q,.042,.042,.05,0,-L.fa+.02,0,dk,8);box(q,.075,.095,.05,0,-L.fa-.035,0,dk);box(q,.025,.06,.035,-s*.045,-L.fa-.03,.015,dk);bake(Fa,q)} // forearm, cuff, glove, thumb
+  return{S,U,Fa}};
  const AR=arm(-1),AL=arm(1);
- // legs
- const leg=(s)=>{const Th=G();Th.position.set(s*L.hipW,0,0);P.add(Th);cyl(Th,.085,.065,L.thigh,0,-L.thigh/2,0);sph(Th,.063,0,-L.thigh,0);
-  const Sh=G();Sh.position.y=-L.thigh;Th.add(Sh);cyl(Sh,.06,.05,L.shin,0,-L.shin/2,0);
-  const B=G();B.position.y=-L.shin;Sh.add(B);box(B,.11,.1,.27,0,-.03,.05,dk);return{Th,Sh,B}};
+ const leg=(s)=>{const Th=G();Th.position.set(s*L.hipW,0,0);P.add(Th);
+  {const q=P_();cyl(q,.088,.066,L.thigh,0,-L.thigh/2,0,m,9);box(q,.05,.13,.1,s*.07,-.22,.0,m);box(q,.06,.025,.1,s*.072,-.15,0,dk);bake(Th,q)} // thigh + cargo pocket
+  const Sh=G();Sh.position.y=-L.thigh;Th.add(Sh);
+  {const q=P_();sph(q,.064,0,0,0,m,8);box(q,.1,.12,.05,0,-.02,.06,dk);cyl(q,.062,.05,L.shin,0,-L.shin/2,0,m,8);cyl(q,.058,.058,.08,0,-L.shin+.06,0,dk,8);bake(Sh,q)} // knee pad, shin, boot top
+  const B=G();B.position.y=-L.shin;Sh.add(B);
+  {const q=P_();box(q,.11,.09,.25,0,-.025,.05,dk);box(q,.115,.03,.28,0,-.065,.05,wk);sph(q,.055,0,-.03,.17,dk,8,1,.8,1);bake(B,q)} // boot, sole, toe
+  return{Th,Sh,B}};
  const LR=leg(-1),LL=leg(1);
- // rifle (stock butt at origin, barrel along +z)
- const Rf=G();box(Rf,.045,.12,.24,0,-.02,.12,dk);box(Rf,.05,.09,.32,0,.0,.38);box(Rf,.03,.14,.07,0,-.1,.4,dk,-.25);
- box(Rf,.05,.065,.3,0,.0,.68);cyl(Rf,.011,.011,.34,0,.01,.99,m,6).rotation.x=Math.PI/2;box(Rf,.03,.1,.04,0,-.07,.3);
- const grip=V(0,-.06,.3),fore=V(0,-.02,.66);
+ // modern carbine: stock butt at origin, barrel along +z
+ const Rf=G();
+ {const q=P_();box(q,.04,.11,.05,0,-.02,.02,wk);cyl(q,.018,.018,.2,0,.0,.12,wk,6,Math.PI/2);box(q,.035,.05,.16,0,.02,.14,wk); // butt, buffer tube, stock
+  box(q,.045,.07,.22,0,.0,.32,wk);box(q,.04,.045,.2,0,-.055,.3,wk);box(q,.03,.08,.04,0,-.1,.27,wk,-.35);                    // upper, lower, pistol grip
+  box(q,.03,.14,.055,0,-.13,.37,wk,-.22);                                                                                   // magazine
+  box(q,.05,.06,.3,0,.0,.58,wk);for(let k=0;k<6;k++)box(q,.052,.012,.02,0,.035,.46+k*.05,wk);                               // rail handguard
+  cyl(q,.011,.011,.2,0,.0,.82,wk,6,Math.PI/2);cyl(q,.016,.016,.05,0,.0,.93,wk,6,Math.PI/2);                                 // barrel, flash hider
+  box(q,.02,.07,.025,0,-.06,.6,wk);                                                                                         // vertical grip
+  box(q,.03,.025,.07,0,.05,.33,wk);cyl(q,.022,.026,.11,0,.08,.34,wk,8,Math.PI/2);                                          // optic mount + scope
+  bake(Rf,q)}
+ const grip=V(0,-.07,.27),fore=V(0,-.04,.6);
  const tmp=new THREE.Quaternion(),Y=V(0,-1,0);
  // two-bone IK in the parent frame of the first bone
  function ik(A,B,root,target,hint,a,b){const S=root.clone(),d0=target.clone().sub(S),d=Math.min(d0.length(),(a+b)*.999),u=d0.normalize();
   const al=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-al*al)),p=hint.clone().sub(u.clone().multiplyScalar(hint.dot(u))).normalize(),E=S.clone().add(u.clone().multiplyScalar(al)).add(p.multiplyScalar(h));
   A.quaternion.setFromUnitVectors(Y,E.clone().sub(S).normalize());const fd=target.clone().sub(E).normalize().applyQuaternion(A.quaternion.clone().invert());B.quaternion.setFromUnitVectors(Y,fd)}
- if(opt.kind==='S'&&opt.k===0){const tb=cyl(T,.045,.045,1.1,-.13,.55,.05,dk,8);tb.rotation.x=Math.PI/2}
- if(opt.kind==='G'&&opt.k===0){box(T,.3,.38,.16,0,.32,-.2,dk);cyl(T,.008,.008,1.2,.1,1.0,-.24,m,4)}
- if(opt.kind==='U'&&opt.k===0)box(T,.26,.18,.06,0,.25,.2,dk);
  const rig={F,P,T,H,AR,AL,LR,LL,Rf,L,cur:null};
  // pose: numbers are blended, mode strings snap
  rig.apply=function(q){P.position.y=q.hip;P.rotation.set(q.pp||0,0,0);T.rotation.set(q.tp||0,q.ty||0,q.tr||0);H.rotation.set(q.hp||0,q.hy||0,0);
@@ -321,7 +349,7 @@ function soldier(m,t,k){const f=new THREE.Group(),up=new THREE.Group();f.add(up)
 } return f}
 function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userData.em=m.emissive.clone();
  if('ICSGEU'.includes(t)){const SQ='IC'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='IC'.includes(t)?.109:.32;
-  g.userData.figs=[];const dkm=mat(new THREE.Color(c).multiplyScalar(.62).getHex());SQ.forEach(([x,z,ry],k)=>{const rg=makeRig(m,{dark:dkm,pack:k%2===0,kind:t,k}),f=rg.F;f.userData.rig=rg;f.userData.ph=k*2.1;rg.apply(POSES.stand);f.position.set(x,0,z);f.userData.bx=x;f.userData.bz=z;g.userData.grid='IC'.includes(t);f.rotation.y=ry;f.scale.setScalar(.1);g.add(f);g.userData.figs.push(f)});
+  g.userData.figs=[];const dkm=mat(new THREE.Color(c).multiplyScalar(.62).getHex()),wkm=mat(new THREE.Color(c).multiplyScalar(.3).getHex());SQ.forEach(([x,z,ry],k)=>{const rg=makeRig(m,{dark:dkm,weap:wkm,pack:k%2===0,kind:t,k}),f=rg.F;f.userData.rig=rg;f.userData.ph=k*2.1;rg.apply(POSES.stand);f.position.set(x,0,z);f.userData.bx=x;f.userData.bz=z;g.userData.grid='IC'.includes(t);f.rotation.y=ry;f.scale.setScalar(.1);g.add(f);g.userData.figs.push(f)});
   if(t==='I'){const tb=new THREE.Group();tb.position.set(0,0,0);tb.scale.setScalar(.16);tb.visible=false;g.add(tb);bx(tb,m,.45,.06,.45,0,.04,0);cy(tb,m,.07,.8,0,.38,.08,-.45);bx(tb,m,.04,.4,.04,0,.2,.28,.4);g.userData.tube=tb}}
  else if('QK'.includes(t)){if(t==='K'){g.scale.setScalar(.55);cy(g,m,.13,.9,0,.05,.35,Math.PI/2)}bx(g,m,.7,.22,.7,0,.2,0);bx(g,m,2,.08,.12,0,.26,0);bx(g,m,.12,.08,2,0,.26,0);const ball=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),m);ball.position.y=.04;g.add(ball);g.userData.rotors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>cy(g,m,.4,.03,x,.33,z,0,0,12))}
  else if(t==='H'){const dk=new THREE.MeshBasicMaterial({color:0x021002});
@@ -333,7 +361,7 @@ function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userDa
   bx(br,m,.34,.3,1.15,0,0,.05);bx(br,m,.36,.34,.38,0,.02,-.62);for(const x of[-.11,.11])cy(br,m,.05,.95,x,.2,.25,Math.PI/2,0,8);
   cy(br,m,.072,2.3,0,.03,1.75,Math.PI/2,0,12);cy(br,m,.09,.2,0,.03,.65,Math.PI/2,0,12);bx(br,m,.24,.17,.32,0,.03,2.95);bx(br,dk,.26,.08,.12,0,.03,2.95);
   bx(br,m,.06,.18,.12,-.22,.12,-.2);
-  g.userData.figs=[];for(const[x,z,ry]of[[-.75,-.9,.3],[.8,-1.25,-.4]]){const rg=makeRig(m,{kind:'H',k:0,dark:mat(new THREE.Color(c).multiplyScalar(.62).getHex())}),f=rg.F;f.userData.rig=rg;f.userData.ph=0;rg.apply(POSES.stand);f.position.set(x*1.3,0,z);f.rotation.y=ry;f.scale.setScalar(.1/.24);g.add(f);g.userData.figs.push(f)}} else if(t==='A'){const dk=new THREE.MeshBasicMaterial({color:0x021002});
+  g.userData.figs=[];for(const[x,z,ry]of[[-.75,-.9,.3],[.8,-1.25,-.4]]){const rg=makeRig(m,{kind:'H',k:0,dark:mat(new THREE.Color(c).multiplyScalar(.62).getHex()),weap:mat(new THREE.Color(c).multiplyScalar(.3).getHex())}),f=rg.F;f.userData.rig=rg;f.userData.ph=0;rg.apply(POSES.stand);f.position.set(x*1.3,0,z);f.rotation.y=ry;f.scale.setScalar(.1/.24);g.add(f);g.userData.figs.push(f)}} else if(t==='A'){const dk=new THREE.MeshBasicMaterial({color:0x021002});
   bx(g,m,1.5,.5,2.5,0,.6,0);bx(g,m,1.5,.22,.5,0,.72,1.33,-.55);bx(g,m,1.5,.2,.4,0,.66,-1.32,.4);
   for(const x of[-.9,.9]){bx(g,m,.36,.18,2.9,x,.82,0);bx(g,dk,.34,.3,2.7,x,.4,0);for(let k=0;k<6;k++)cy(g,m,.19,.3,x,.3,-1.12+k*.45,0,Math.PI/2,12);cy(g,m,.17,.3,x,.52,1.38,0,Math.PI/2,10);cy(g,m,.17,.3,x,.52,-1.38,0,Math.PI/2,10);for(let k=0;k<4;k++)cy(g,m,.06,.12,x*(.86),.72,-.9+k*.6,0,Math.PI/2,6);for(let k=0;k<5;k++)bx(g,m,.08,.24,.42,x*1.12,.46,-1+k*.5)}
   const tu=new THREE.Group();tu.position.set(0,.85,-.1);g.add(tu);bx(tu,m,1.1,.38,1.2,0,.2,0);bx(tu,m,.9,.22,.4,0,.24,.75,-.25);bx(tu,m,.82,.32,.5,0,.2,-.82);bx(tu,m,.95,.2,.25,0,.43,.05);
