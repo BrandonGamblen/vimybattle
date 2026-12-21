@@ -108,11 +108,12 @@ const KNOLLS=[];{let sd=20261220;const rnd=()=>(sd=(sd*1664525+1013904223)>>>0)/
  const hz=(x,z)=>{const i=cl(Math.round((x+W/2)/CS),0,N),j=cl(Math.round((z+W/2)/CS),0,N);return[H0[idx(i,j)],KIND[idx(i,j)]]};
  for(let tries=0;tries<4000&&KNOLLS.length<26;tries++){const x=(rnd()-.5)*(W-16),z=(rnd()-.5)*(W-16);
   if(rivD(x,z)<12||Math.hypot(x+80,z-80)<24||Math.hypot(x-80,z+80)<24)continue;if(crossings.some(c=>Math.abs(x-c.x)<10&&Math.abs(z-rinfo(c.x).z)<16))continue;
-  if(KNOLLS.some(k=>Math.hypot(k[0]-x,k[1]-z)<22))continue;
+  if(KNOLLS.some(k=>Math.hypot(k[0]-x,k[1]-z)<24))continue;
   let lo=1e9,hi=-1e9,bad=false;for(let a=0;a<12;a++)for(const r of[0,1.5,3]){const[h,kd]=hz(x+Math.cos(a/12*6.283)*r,z+Math.sin(a/12*6.283)*r);if(kd)bad=true;lo=Math.min(lo,h);hi=Math.max(hi,h)}
   if(bad||hi-lo>.3||hi>1.4)continue;KNOLLS.push([x,z])}
- for(const[kx,kz]of KNOLLS){const i0=Math.round((kx-KR+W/2)/CS),i1=Math.round((kx+KR+W/2)/CS),j0=Math.round((kz-KR+W/2)/CS),j1=Math.round((kz+KR+W/2)/CS);
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=-W/2+i*CS,z=-W/2+j*CS,d=Math.hypot(x-kx,z-kz);if(d>=KR)continue;const c=Math.cos(d/KR*Math.PI/2),k=idx(i,j);H[k]=H0[k]=H0[k]+KHT*c*c}}}
+ for(const[kx,kz]of KNOLLS){const lobes=[],nL=2+Math.floor(rnd()*3);for(let q=0;q<nL;q++){const ra=1.1+rnd()*2.2,rb=ra*(.45+rnd()*.55),th=rnd()*Math.PI,off=q?rnd()*ra*.9:0,oa=rnd()*6.283;lobes.push({x:kx+Math.cos(oa)*off,z:kz+Math.sin(oa)*off,ra,rb,c:Math.cos(th),s:Math.sin(th),h:(q?.45+rnd()*.5:.8+rnd()*.6)})}
+  const R=Math.max(...lobes.map(l=>Math.hypot(l.x-kx,l.z-kz)+l.ra))+.5,i0=Math.round((kx-R+W/2)/CS),i1=Math.round((kx+R+W/2)/CS),j0=Math.round((kz-R+W/2)/CS),j1=Math.round((kz+R+W/2)/CS);
+  for(let j=Math.max(0,j0);j<=Math.min(N,j1);j++)for(let i=Math.max(0,i0);i<=Math.min(N,i1);i++){const x=-W/2+i*CS,z=-W/2+j*CS;let h=0;for(const l of lobes){const dx=x-l.x,dz=z-l.z,u=(dx*l.c+dz*l.s)/l.ra,v=(-dx*l.s+dz*l.c)/l.rb,d=Math.hypot(u,v);if(d<1){const t=Math.cos(d*Math.PI/2);h=Math.max(h,l.h*t*t)}}if(h>0){const k=idx(i,j);H[k]=H0[k]=H0[k]+h}}}}
 function interp(A,x,z){const fx=(x+W/2)/CS,fz=(z+W/2)/CS;const i=cl(Math.floor(fx),0,N-1),j=cl(Math.floor(fz),0,N-1);const u=cl(fx-i,0,1),v=cl(fz-j,0,1);const a=A[idx(i,j)],b=A[idx(i+1,j)],c=A[idx(i,j+1)],d=A[idx(i+1,j+1)];return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 const hAt=(x,z)=>interp(H,x,z),h0At=(x,z)=>interp(H0,x,z);
 function kindAt(x,z){const i=cl(Math.round((x+W/2)/CS),0,N),j=cl(Math.round((z+W/2)/CS),0,N);return KIND[idx(i,j)]}
