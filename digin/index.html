@@ -171,7 +171,7 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
  const addSeg=(a,b)=>{const[i0,j0]=cellOf(a.x,a.z),[i1,j1]=cellOf(b.x,b.z),n=Math.max(Math.abs(i1-i0),Math.abs(j1-j0));for(let t=0;t<=n;t++)L0.add(k2(Math.round(i0+(i1-i0)*t/(n||1)),Math.round(j0+(j1-j0)*t/(n||1))))};
  const shaft=(x,z)=>{const[i,j]=cellOf(x,z),c=getPit(i,j);L0.add(k2(i,j));TOP.set(k2(i,j),c&&c.p>0?c.floor:h0At(x,z))};
  for(const tn of tunnels){if(tn.side!==0||!tn.pts.length)continue;const P=tn.pts;for(let k=1;k<P.length;k++)addSeg(P[k-1],P[k]);if(P.length===1)addSeg(P[0],P[0]);if(!tn.branch)shaft(P[0].x,P[0].z);if(tn.exit&&!tn.link&&P.length>1)shaft(P[P.length-1].x,P[P.length-1].z)}
- for(const c of DUGOUTS)if(c.dug&&c.dug.tn.side===0){L0.add(k2(c.ci,c.cj));TOP.set(k2(c.ci,c.cj),c.floor)}
+ for(const c of DUGOUTS)if(c.dug&&c.dug.tn.side===0){L0.add(k2(c.ci,c.cj));if(!(c.slots!=null&&(c.n||4)>1))TOP.set(k2(c.ci,c.cj),c.floor)}
  if(!L0.size)return;
  const lp=[],fp=[],seg=(a,b)=>lp.push(...a,...b),quad=(a,b,c,d)=>fp.push(...a,...b,...c,...a,...c,...d),X=i=>i-HW,Z=j=>j-HW,TW=.06,THh=.2;
  // narrow galleries: 1.2 m wide, 2 m high, running cell centre to cell centre; dugouts get a 3 m chamber
@@ -194,6 +194,9 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
   // shaft up to the surface / trench floor
   if(top!=null){const s0=TW;for(const[a,b,cc,d]of[[cx-s0,cz-s0,cx+s0,cz-s0],[cx+s0,cz-s0,cx+s0,cz+s0],[cx+s0,cz+s0,cx-s0,cz+s0],[cx-s0,cz+s0,cx-s0,cz-s0]])wall(a,b,cc,d,c,top);
    if(hw>s0)quad([cx-hw,c,cz-hw],[cx+hw,c,cz-hw],[cx+hw,c,cz+hw],[cx-hw,c,cz+hw])}}
+ for(const c of DUGOUTS){if(!c.dug||c.dug.tn.side!==0||c.slots==null||(c.n||4)<2)continue;const f=F(c.ci,c.cj),cc=f+THh;for(let k=0;k<4;k++){const t=teamW(c.slots,k),x0=c.x,z0=c.z,x1=c.x+t.x,z1=c.z+t.z,dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)||1,px=-dz/l*TW,pz=dx/l*TW,top=hAt(x1,z1)-.14;
+  quad([x0+px,f,z0+pz],[x1+px,f,z1+pz],[x1-px,f,z1-pz],[x0-px,f,z0-pz]);quad([x0+px,cc,z0+pz],[x1+px,cc,z1+pz],[x1-px,cc,z1-pz],[x0-px,cc,z0-pz]);wall(x0+px,z0+pz,x1+px,z1+pz,f,cc);wall(x0-px,z0-pz,x1-px,z1-pz,f,cc);
+  for(const[a,b,e,g]of[[x1-TW,z1-TW,x1+TW,z1-TW],[x1+TW,z1-TW,x1+TW,z1+TW],[x1+TW,z1+TW,x1-TW,z1+TW],[x1-TW,z1+TW,x1-TW,z1-TW]])wall(a,b,e,g,cc,top)}}
  const G=new THREE.Group(),fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));G.add(new THREE.Mesh(fg,tubeMat));
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));G.add(new THREE.LineSegments(lg,tunEdge));
  {const sp=[],bp=[],sy=(x,z)=>hAt(x,z)+.05;for(const k of L0){const i=Math.floor(k/CK),j=k%CK,cx=X(i)+.5,cz=Z(j)+.5;
@@ -359,8 +362,8 @@ function soldier(m,t,k){const f=new THREE.Group(),up=new THREE.Group();f.add(up)
  if(t==='U'&&k===0){bx(f,new THREE.MeshBasicMaterial({color:0x021002}),.32,.11,.12,0,1.38,.16);bx(f,m,.36,.04,.04,0,1.38,.1);bx(f,m,.3,.1,.22,0,1.1,.42);cy(f,m,.015,.6,.12,1.7,-.32)}
 } return f}
 function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userData.em=m.emissive.clone();
- if('ICSGEU'.includes(t)){const SQ='IC'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='IC'.includes(t)?.109:.32;
-  g.userData.figs=[];const dkm=mat(new THREE.Color(c).multiplyScalar(.62).getHex()),wkm=mat(new THREE.Color(c).multiplyScalar(.3).getHex());SQ.forEach(([x,z,ry],k)=>{const rg=makeRig(m,{dark:dkm,weap:wkm,pack:k%2===0,kind:t,k}),f=rg.F;f.userData.rig=rg;f.userData.ph=k*2.1;rg.apply(POSES.stand);f.position.set(x,0,z);f.userData.bx=x;f.userData.bz=z;g.userData.grid='IC'.includes(t);f.rotation.y=ry;f.scale.setScalar(.1);g.add(f);g.userData.figs.push(f)});
+ if('ICSGEU'.includes(t)){const SQ='ICE'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='ICE'.includes(t)?.109:.32;
+  g.userData.figs=[];const dkm=mat(new THREE.Color(c).multiplyScalar(.62).getHex()),wkm=mat(new THREE.Color(c).multiplyScalar(.3).getHex());SQ.forEach(([x,z,ry],k)=>{const rg=makeRig(m,{dark:dkm,weap:wkm,pack:k%2===0,kind:t,k}),f=rg.F;f.userData.rig=rg;f.userData.ph=k*2.1;rg.apply(POSES.stand);f.position.set(x,0,z);f.userData.bx=x;f.userData.bz=z;g.userData.grid='ICE'.includes(t);f.rotation.y=ry;f.scale.setScalar(.1);g.add(f);g.userData.figs.push(f)});
   if(t==='I'){const tb=new THREE.Group();tb.position.set(0,0,0);tb.scale.setScalar(.16);tb.visible=false;g.add(tb);bx(tb,m,.45,.06,.45,0,.04,0);cy(tb,m,.07,.8,0,.38,.08,-.45);bx(tb,m,.04,.4,.04,0,.2,.28,.4);g.userData.tube=tb}}
  else if('QK'.includes(t)){if(t==='K'){g.scale.setScalar(.55);cy(g,m,.13,.9,0,.05,.35,Math.PI/2)}bx(g,m,.7,.22,.7,0,.2,0);bx(g,m,2,.08,.12,0,.26,0);bx(g,m,.12,.08,2,0,.26,0);const ball=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),m);ball.position.y=.04;g.add(ball);g.userData.rotors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>cy(g,m,.4,.03,x,.33,z,0,0,12))}
  else if(t==='H'){const dk=new THREE.MeshBasicMaterial({color:0x021002});
@@ -484,7 +487,7 @@ const pitMat=new THREE.LineBasicMaterial({color:0x7dff7d,transparent:true,opacit
 
 const CPITS=new Map(),DUGOUTS=[];
 const pitWall=new THREE.MeshPhongMaterial({color:0x0b2e0b,flatShading:true,shininess:0,side:THREE.DoubleSide,emissive:0x020a02}),pitFloor=new THREE.MeshPhongMaterial({color:0x061a06,flatShading:true,shininess:0,side:THREE.DoubleSide}),coverMat=new THREE.MeshPhongMaterial({color:0x1f6a1f,flatShading:true,shininess:0,emissive:0x041404});
-const SEC='IC',FT=[[-1.3,2.6,-.7071,.7071],[1.3,2.6,.7071,.7071],[-3.2,-3.9,-1,0],[3.2,-3.9,1,0]];
+const SEC='ICE',FT=[[-1.3,2.6,-.7071,.7071],[1.3,2.6,.7071,.7071],[-3.2,-3.9,-1,0],[3.2,-3.9,1,0]];
 function faceOf(u,fresh){if(u.face==null||fresh&&!u.faceSet){const e=base[1-u.side]||{x:-u.x,z:-u.z},a=Math.atan2(e.x-u.x,e.z-u.z);u.face=Math.round(a/(Math.PI/2))*(Math.PI/2)}return u.face}
 function teamW(a,k){const t=FT[k],F=[Math.sin(a),Math.cos(a)],R=[Math.cos(a),-Math.sin(a)],x=(t[0]*R[0]+t[1]*F[0])*.1,z=(t[0]*R[1]+t[1]*F[1])*.1,vx=t[2]*R[0]+t[3]*F[0],vz=t[2]*R[1]+t[3]*F[1];return{x,z,vx,vz,yaw:Math.atan2(vx,vz)}}
 const slotDark=new THREE.MeshBasicMaterial({color:0x020802,side:THREE.DoubleSide}),bermM=[new THREE.MeshPhongMaterial({color:0x1f6a1f,flatShading:true,side:THREE.DoubleSide}),new THREE.MeshPhongMaterial({color:0x0d420d,flatShading:true,side:THREE.DoubleSide})],covM=[new THREE.MeshPhongMaterial({color:0x2f9e2f,flatShading:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),new THREE.MeshPhongMaterial({color:0x0e450e,flatShading:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})],stickM=new THREE.MeshPhongMaterial({color:0x2a5a12,flatShading:true}),leafM=new THREE.MeshPhongMaterial({color:0x1f7a1f,flatShading:true});
