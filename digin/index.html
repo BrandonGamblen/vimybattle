@@ -239,7 +239,7 @@ function stick(g,m,a,b,r,seg=6,box){const A=new THREE.Vector3(...a),B=new THREE.
 function soldier(m,t,k){const f=new THREE.Group(),up=new THREE.Group();f.add(up);up.add(new THREE.Mesh(MANP.body,m));const legs=['L','R'].map(sd=>{const lg=new THREE.Group();lg.position.set(...MANP.hip[sd]);lg.add(new THREE.Mesh(MANP[sd+'t'],m));const kn=new THREE.Group();kn.position.set(0,MANP.KY,MANP.KZ);kn.add(new THREE.Mesh(MANP[sd+'s'],m));lg.add(kn);lg.userData.knee=kn;f.add(lg);return lg});f.userData.legs=legs;f.userData.up=up;f.userData.ph=k*2.1;const F0=f;{const f=up;
  const hm=new THREE.Mesh(HELMG,m);hm.position.set(0,1.5,.03);hm.scale.set(1,.85,1.1);f.add(hm);bx(f,m,.36,.06,.05,0,1.5,.19);
  bx(f,m,.34,.42,.2,0,1.08,-.2);bx(f,m,.42,.09,.3,0,.93,.02);for(const x of[-.12,.12])bx(f,m,.1,.12,.06,x,1.1,.17);
- const RH=[-.29,1.05,.33],LH=[.27,1.1,.4];{const ar=stick(f,m,[-.14,1.4,-.1],[-.14,1.38,.95],.028,6,1);ar.visible=false;F0.userData.aimR=ar}
+ const RH=[-.29,1.05,.33],LH=[.27,1.1,.4];{const ar=stick(f,m,[RH[0]+.02,RH[1]+.02,RH[2]-.45],[-.08,1.22,1.25],.028,6,1);ar.visible=false;F0.userData.aimR=ar}
  if(t==='S'&&k===0){stick(f,m,[-.17,1.5,-.55],[-.17,1.52,.6],.075,10);stick(f,m,[-.17,1.51,.6],[-.17,1.51,.78],.11,10)}
  else if(t==='C'){F0.userData.rifle=stick(f,m,[RH[0],RH[1],RH[2]-.05],[LH[0]+.05,LH[1]+.05,LH[2]+.2],.03,6,1);for(const x of[-.1,0,.1]){const gr=new THREE.Mesh(new THREE.SphereGeometry(.045,6,4),m);gr.position.set(x,.98,.2);f.add(gr)}}
  else{F0.userData.rifle=stick(f,m,[RH[0]-.12,RH[1]-.06,RH[2]-.2],[LH[0]+.18,LH[1]+.1,LH[2]+.45],.028,6,1);bx(f,m,.05,.14,.06,RH[0]+.08,RH[1]-.08,RH[2]+.05)}
@@ -738,7 +738,7 @@ function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.f
    else if(P==='prone'){tl=tr=0;kl=kr=0;rx=Math.PI/2;lift=.14;aim=true}
    else if(P==='seat'){tl=tr=-1.5;kl=kr=1.5;dy=-.39}
    else if(P==='crouch'){tl=-1.35;kl=1.45;tr=.05;kr=1.57;dy=-.36}
-   else if(P==='aim'){tl=tr=kl=kr=0;aim=true}
+   else if(P==='aim'){tl=tr=kl=kr=0;aim=true;dy=SEC.includes(u.t)?.25:0}
    const ez=(o,k,v)=>{o[k]+= (v-o[k])*(run?1:k8)};ez(L.rotation,'x',tl);ez(R.rotation,'x',tr);ez(KL.rotation,'x',kl);ez(KR.rotation,'x',kr);ez(f.rotation,'x',rx);
    d.py=(d.py||0)+((dy+lift)-(d.py||0))*k8;f.position.y=oy+d.py*f.scale.y;
    if(d.rifle){d.rifle.visible=!aim&&P!=='seat'&&P!=='crouch';if(d.aimR)d.aimR.visible=aim}
@@ -917,7 +917,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const tn of tunnels)if(tn.side===0&&tn.dirty){tn.dirty=false;if(!tn.line){tn.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xb6ffb6,dashSize:.6,gapSize:.3}));scene.add(tn.line)}tn.line.geometry.setFromPoints(tn.pts.map(q=>new THREE.Vector3(q.x,hAt(q.x,q.z)+.3,q.z)));tn.line.computeLineDistances()}
  for(const u of units)if(u.alive&&u.side===0&&u.tunTo){if(!u.headM){u.headM=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:0xb6ffb6,side:THREE.DoubleSide,transparent:true}));u.headM.rotation.x=-Math.PI/2;scene.add(u.headM)}u.headM.visible=true;u.headM.position.set(u.x,hAt(u.x,u.z)+.35,u.z);u.headM.scale.setScalar(1+.4*Math.sin(now/150));u.headM.material.opacity=.6+.4*Math.sin(now/150)}else if(u.headM)u.headM.visible=false;
  for(const u of units){if(!u.alive)continue;const show=u.side===0||vis[0].has(u);u.mesh.visible=show&&(!u.under||u.side===0);u.icon.sp.visible=show;u.drop.visible=show&&!u.under;u.icon.sp.material.opacity=u.under?.55:1;if(!show)continue;
-  let y=u.under?floorAt(u.x,u.z):u.shelter?floorAt(u.x,u.z):u.fy();{const pc=SEC.includes(u.t)&&!u.under&&getPit(...cellOf(u.x,u.z));if(pc&&pc.slots!=null){y=u.fy()-.14*Math.min(1,pc.p);if(pc.camoG){const cm=!!u.camo&&u.ent;pc.camoG.visible=cm;for(const b of pc.berms)b.material=bermM[cm?1:0];for(const v of pc.covs)v.material=covM[cm?1:0]}}}const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
+  let y=u.under?floorAt(u.x,u.z):u.shelter?floorAt(u.x,u.z):u.fy();{const pc=SEC.includes(u.t)&&!u.under&&getPit(...cellOf(u.x,u.z));if(pc&&pc.slots!=null){y=u.fy()-.14*Math.min(1,pc.p);if(u.mesh.userData.tube)u.mesh.userData.tube.position.y=.14*Math.min(1,pc.p);if(pc.camoG){const cm=!!u.camo&&u.ent;pc.camoG.visible=cm;for(const b of pc.berms)b.material=bermM[cm?1:0];for(const v of pc.covs)v.material=covM[cm?1:0]}}}const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
   if(fp&&!u.under&&!u.ent&&!bridgeAt(u.x,u.z)){const sn=Math.sin(u.yaw),cs=Math.cos(u.yaw),[L,Wd]=fp,hh=(dx,dz)=>hAt(cl(u.x+dx,-HW,HW),cl(u.z+dz,-HW,HW)),hf=hh(sn*L,cs*L),hb=hh(-sn*L,-cs*L),hr=hh(cs*Wd,-sn*Wd),hl=hh(-cs*Wd,sn*Wd);
    const ty=Math.max(y,(hf+hb)/2,(hl+hr)/2),tp=-Math.atan2(hf-hb,2*L),tr=Math.atan2(hr-hl,2*Wd),k=Math.min(1,dt*9);u.ry=u.ry==null?ty:u.ry+(ty-u.ry)*k;u.rp=(u.rp||0)+(tp-(u.rp||0))*k;u.rr=(u.rr||0)+(tr-(u.rr||0))*k;y=Math.max(u.ry,y)}else{u.ry=null;u.rp=0;u.rr=0}
   u.mesh.position.set(u.x-Math.sin(u.yaw)*rc,y,u.z-Math.cos(u.yaw)*rc);u.mesh.rotation.order='YXZ';u.mesh.rotation.x=u.rp||0;u.mesh.rotation.z=u.rr||0;{const md=u.mesh.userData;if(u.hitT>0){u.hitT-=dt;md.mat.emissive.setHex(0xffffff)}else md.mat.emissive.copy(md.em)}if(u.mesh.userData.tube)u.mesh.userData.tube.visible=!!u.mortar;if(u.mesh.userData.rotors)for(const ro of u.mesh.userData.rotors)ro.rotation.y+=dt*30;
