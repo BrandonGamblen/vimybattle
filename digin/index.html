@@ -246,7 +246,7 @@ function soldier(m,t,k){const f=new THREE.Group(),up=new THREE.Group();f.add(up)
  if(t==='U'&&k===0){bx(f,new THREE.MeshBasicMaterial({color:0x021002}),.32,.11,.12,0,1.38,.16);bx(f,m,.36,.04,.04,0,1.38,.1);bx(f,m,.3,.1,.22,0,1.1,.42);cy(f,m,.015,.6,.12,1.7,-.32)}
 } return f}
 function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userData.em=m.emissive.clone();
- if('ICSGEU'.includes(t)){const SQ='IC'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='IC'.includes(t)?.24:.32;
+ if('ICSGEU'.includes(t)){const SQ='IC'.includes(t)?[[-.25,.25],[.25,.25],[-.25,-.25],[.25,-.25]].flatMap(([cx,cz])=>[[cx-.07,cz,Math.atan2(cx,cz)*.35],[cx+.07,cz,Math.atan2(cx,cz)*.35]]):[[0,.18,0],[-.21,-.13,.12],[.21,-.14,-.1]],FS='IC'.includes(t)?.109:.32;
   g.userData.figs=[];SQ.forEach(([x,z,ry],k)=>{const f=soldier(m,t,k);f.position.set(x,0,z);f.userData.bx=x;f.userData.bz=z;g.userData.grid='IC'.includes(t);f.rotation.y=ry;f.scale.setScalar(FS);g.add(f);g.userData.figs.push(f)});
   if(t==='I'){const tb=new THREE.Group();tb.position.set(0,0,0);tb.scale.setScalar(.6);tb.visible=false;g.add(tb);bx(tb,m,.45,.06,.45,0,.04,0);cy(tb,m,.07,.8,0,.38,.08,-.45);bx(tb,m,.04,.4,.04,0,.2,.28,.4);g.userData.tube=tb}}
  else if('QK'.includes(t)){if(t==='K'){g.scale.setScalar(.55);cy(g,m,.13,.9,0,.05,.35,Math.PI/2)}bx(g,m,.7,.22,.7,0,.2,0);bx(g,m,2,.08,.12,0,.26,0);bx(g,m,.12,.08,2,0,.26,0);const ball=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),m);ball.position.y=.04;g.add(ball);g.userData.rotors=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>cy(g,m,.4,.03,x,.33,z,0,0,12))}
@@ -308,7 +308,7 @@ class Unit{constructor(t,side,x,z,role){Object.assign(this,{id:uid++,t,side,x,z,
  str(){return Math.max(1,Math.ceil(12*this.dur/this.T.dur))}
  y(){if(!this.T.air&&!this.under){const b=bridgeAt(this.x,this.z);if(b)return b.y}return hAt(this.x,this.z)}
  fy(){return this.y()+(this.T.air?(this.alt??AIRH):0)}
- depth(){return h0At(this.x,this.z)-this.y()}
+ depth(){if(SEC.includes(this.t)&&!this.under){const c=getPit(...cellOf(this.x,this.z));if(c&&c.slots!=null)return c.depth*c.p}return h0At(this.x,this.z)-this.y()}
 }
 let FLIP=0,MP=false,GST=false,NET=null;
 function spawn(side){const c=side^FLIP,f=c?-1:1,bx=-80*f,bz=80*f;
@@ -353,16 +353,28 @@ const pitMat=new THREE.LineBasicMaterial({color:0x7dff7d,transparent:true,opacit
 
 const CPITS=new Map(),DUGOUTS=[];
 const pitWall=new THREE.MeshPhongMaterial({color:0x0b2e0b,flatShading:true,shininess:0,side:THREE.DoubleSide,emissive:0x020a02}),pitFloor=new THREE.MeshPhongMaterial({color:0x061a06,flatShading:true,shininess:0,side:THREE.DoubleSide}),coverMat=new THREE.MeshPhongMaterial({color:0x1f6a1f,flatShading:true,shininess:0,emissive:0x041404});
+const SEC='IC',FT=[[-1.3,2.6,-.7071,.7071],[1.3,2.6,.7071,.7071],[-3.2,-3.9,-1,0],[3.2,-3.9,1,0]];
+function faceOf(u,fresh){if(u.face==null||fresh){const e=base[1-u.side]||{x:-u.x,z:-u.z},a=Math.atan2(e.x-u.x,e.z-u.z);u.face=Math.round(a/(Math.PI/2))*(Math.PI/2)}return u.face}
+function teamW(a,k){const t=FT[k],F=[Math.sin(a),Math.cos(a)],R=[Math.cos(a),-Math.sin(a)],x=(t[0]*R[0]+t[1]*F[0])*.1,z=(t[0]*R[1]+t[1]*F[1])*.1,vx=t[2]*R[0]+t[3]*F[0],vz=t[2]*R[1]+t[3]*F[1];return{x,z,vx,vz,yaw:Math.atan2(vx,vz)}}
+const slotDark=new THREE.MeshBasicMaterial({color:0x020802,polygonOffset:true,polygonOffsetFactor:-2}),bermM=[new THREE.MeshPhongMaterial({color:0x1f6a1f,flatShading:true,side:THREE.DoubleSide}),new THREE.MeshPhongMaterial({color:0x0d420d,flatShading:true,side:THREE.DoubleSide})],covM=[new THREE.MeshPhongMaterial({color:0x2f9e2f,flatShading:true}),new THREE.MeshPhongMaterial({color:0x0e450e,flatShading:true})],stickM=new THREE.MeshPhongMaterial({color:0x2a5a12,flatShading:true}),leafM=new THREE.MeshPhongMaterial({color:0x1f7a1f,flatShading:true});
+function slotBuild(c){const G=new THREE.Group(),a=c.slots,show=c.p>.15;c.berms=[];c.covs=[];const cg=new THREE.Group();c.camoG=cg;cg.visible=false;G.add(cg);let sd=(c.ci*31+c.cj*17)%233280;const rr=()=>((sd=(sd*9301+49297)%233280)/233280);
+ for(let k=0;k<4&&show;k++){const t=teamW(a,k),cx=c.x+t.x,cz=c.z+t.z,fx=t.vx,fz=t.vz,W_=(l,f)=>[cx+l*fz+f*fx,cz-l*fx+f*fz],V=(l,f,dy)=>{const[x,z]=W_(l,f);return[x,hAt(x,z)+dy,z]},geo=(arr,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr.flat(),3));g.computeVertexNormals();return new THREE.Mesh(g,m)};
+  {const A=V(-.1,-.05,.004),B=V(.1,-.05,.004),C=V(.1,.05,.004),D=V(-.1,.05,.004);G.add(geo([A,B,C,A,C,D],slotDark))}
+  {const h=.012*Math.min(1,c.p),A=V(-.12,.05,0),B=V(.12,.05,0),C=V(.12,.08,h),D=V(-.12,.08,h),E=V(.12,.15,0),F=V(-.12,.15,0);const bm=geo([A,B,C,A,C,D,D,C,E,D,E,F],bermM[0]);bm.material.side=THREE.DoubleSide;G.add(bm);c.berms.push(bm)}
+  if(c.dug){const A=V(-.11,-.057,.006),B=V(.11,-.057,.006),C=V(.11,.003,.006),D=V(-.11,.003,.006);const cv=geo([A,B,C,A,C,D],covM[0]);G.add(cv);c.covs.push(cv)}
+  for(let q=0;q<9;q++){const onB=q<5,l=(rr()-.5)*.22,f=onB?.07+rr()*.06:-.025+(rr()-.5)*.04,h=.05+rr()*.04,an=(rr()-.5)*.9,[x,y,z]=V(l,f,onB?.008:.006);const st=new THREE.Mesh(new THREE.CylinderGeometry(.0012,.0018,h,5),stickM);st.position.set(x,y+h/2,z);st.rotation.set(an*.6,t.yaw,an);cg.add(st);
+   for(let m=0;m<3;m++){const lf=new THREE.Mesh(new THREE.IcosahedronGeometry(.012+rr()*.01,0),leafM);lf.position.set(x+Math.sin(an)*h*.4+(rr()-.5)*.025,y+h*.8+(rr()-.5)*.015,z+(rr()-.5)*.025);lf.scale.y=.6;cg.add(lf)}}}
+ c.grp=G;scene.add(G)}
 function rhAt(x,z){const fx=cl((x+W/2)/CS,0,N-.001),fz=cl((z+W/2)/CS,0,N-.001),i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return rh(idx(i,j))*(1-u)*(1-v)+rh(idx(i+1,j))*u*(1-v)+rh(idx(i,j+1))*(1-u)*v+rh(idx(i+1,j+1))*u*v}
 function getPit(ci,cj,mk){const k=ci*CK+cj;let c=CPITS.get(k);if(!c&&mk){const[x,z]=cellC(ci,cj),i0=Math.round((x+W/2)/CS),j0=Math.round((z+W/2)/CS),kk=idx(i0,j0);c={ci,cj,x,z,top:PMASK[kk]?HTOP[kk]:H0[kk],depth:0,p:0,floor:0};CPITS.set(k,c)}return c}
-function setPit(c,depth,p){c.depth=Math.max(c.depth,depth);c.p=Math.max(c.p,p);const fl=c.top-c.depth*c.p;if(Math.abs(fl-c.floor)<.01&&c.grp)return;c.floor=fl;
+function setPit(c,depth,p){c.depth=Math.max(c.depth,depth);c.p=Math.max(c.p,p);const fl=c.top-c.depth*c.p;if(Math.abs(fl-c.floor)<.01&&c.grp)return;c.floor=fl;if(c.slots!=null){pitBuild(c);return}
  const i0=Math.round((c.x+W/2)/CS),j0=Math.round((c.z+W/2)/CS),k=idx(i0,j0);if(!PMASK[k]){PMASK[k]=1;HTOP[k]=H[k]}if(fl<H[k])H[k]=fl;
  if(c.depth*c.p>.06&&!PITD[c.cj*CN+c.ci]){PITD[c.cj*CN+c.ci]=255;PITTEX.needsUpdate=true}geoDirty=true;
  pitBuild(c);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=CPITS.get((c.ci+a)*CK+c.cj+b);if(n)pitBuild(n)}}
-function pitBuild(c){if(c.grp){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}if(c.depth*c.p<=.06){c.grp=null;return}
+function pitBuild(c){if(c.grp){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}if(c.slots!=null){c.grp=null;slotBuild(c);return}if(c.depth*c.p<=.06){c.grp=null;return}
  const x0=c.x-.5,x1=c.x+.5,z0=c.z-.5,z1=c.z+.5,fl=c.floor,wp=[],lp=[],S=3;
  const E=[[[x0,z0],[x1,z0],[0,-1]],[[x1,z0],[x1,z1],[1,0]],[[x1,z1],[x0,z1],[0,1]],[[x0,z1],[x0,z0],[-1,0]]];
- for(const[A,B,[dx,dz]]of E){const n=CPITS.get((c.ci+dx)*CK+c.cj+dz),nd=n&&n.depth*n.p>.06;
+ for(const[A,B,[dx,dz]]of E){const n=CPITS.get((c.ci+dx)*CK+c.cj+dz),nd=n&&n.slots==null&&n.depth*n.p>.06;
   for(let q=0;q<S;q++){const t0=q/S,t1=(q+1)/S,p0=[A[0]+(B[0]-A[0])*t0,A[1]+(B[1]-A[1])*t0],p1=[A[0]+(B[0]-A[0])*t1,A[1]+(B[1]-A[1])*t1];
    let y0,y1;if(nd){if(n.floor<=fl+.02)continue;y0=y1=n.floor}else{y0=rhAt(p0[0]+dx*.05,p0[1]+dz*.05);y1=rhAt(p1[0]+dx*.05,p1[1]+dz*.05);lp.push(p0[0],y0+.02,p0[1],p1[0],y1+.02,p1[1],p0[0],fl+.02,p0[1],p1[0],fl+.02,p1[1])}
    wp.push(p0[0],y0,p0[1],p1[0],y1,p1[1],p1[0],fl,p1[1],p0[0],y0,p0[1],p1[0],fl,p1[1],p0[0],fl,p0[1])}}
@@ -384,10 +396,10 @@ function trenchStep(u,dt){const T0=u.trench;if(!T0||u.digging||u.moving)return;c
  if(T0.q.length){T0.p+=dt/(u.T.dig*.8);const[a,b]=T0.q[0],c=getPit(a,b,true);setPit(c,dep,Math.min(1,T0.p));if(T0.p>=1){T0.q.shift();T0.p=0}u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}return}
  const c=getPit(...cellOf(u.x,u.z));if(c&&!c.dug){T0.p+=dt/(u.T.dig*1.5);if(T0.p>=1){buildDugout(c,u.side,u.yaw);u.trench=null;if(u.side===0&&u.call)radio(u,u.call+', dugout complete, dug in, out.')}}else u.trench=null}
 function surfaceSap(u,force){if(!u.under||u.route||u.tunTo||(u.cpath&&!force))return;if(!u.tn||u.tn.branch||force||u.cpath){u.cpath=null;u.x=snapC(u.x);u.z=snapC(u.z);const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,false);if(!(c&&c.p>0)){tunnels.push({side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL});setPit(getPit(ci,cj,true),.44,1);TUNDIRTY=true}u.under=false;u.tn=null;startDig(u);return}const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);setPit(getPit(ci,cj,true),.44,1)}u.under=false;u.tn=null;startDig(u)}
-function dD(u){return u.t==='A'?.15:u.t==='R'?.17:u.t==='B'?.2:.8*u.T.h}
-function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);u.pitC=c;setPit(c,dD(u),u.digP)}
+function dD(u){return SEC.includes(u.t)?.14:u.t==='A'?.15:u.t==='R'?.17:u.t==='B'?.2:.8*u.T.h}
+function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);if(SEC.includes(u.t)&&c.slots==null&&!(c.p>0))c.slots=faceOf(u,true);u.pitC=c;setPit(c,dD(u),u.digP)}
 function buildDugout(c,side,yaw){const fx=Math.round(Math.sin(yaw)),fz=Math.round(Math.cos(yaw)),back=Math.abs(Math.sin(yaw))>Math.abs(Math.cos(yaw))?[-Math.sign(Math.sin(yaw)),0]:[0,-Math.sign(Math.cos(yaw))];
- const tn={side,pts:[{x:c.x,z:c.z}],len:0,exit:true,dirty:false,y:TUNL,dugout:c};c.dug={back,tn,y:tn.y};setPit(c,Math.max(c.depth+.18,.66),c.p||1);tlev(c.ci,c.cj);DUGOUTS.push(c);
+ const tn={side,pts:[{x:c.x,z:c.z}],len:0,exit:true,dirty:false,y:TUNL,dugout:c};c.dug={back,tn,y:tn.y};if(c.slots!=null)pitBuild(c);else setPit(c,Math.max(c.depth+.18,.66),c.p||1);tlev(c.ci,c.cj);DUGOUTS.push(c);
  TUNDIRTY=true;pitBuild(c)}
 
 const MARKS=[],markGeo=new THREE.CircleGeometry(.05,8),markRim=new THREE.RingGeometry(.05,.085,10),markMat=new THREE.MeshBasicMaterial({color:0x020802,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),rimMat=new THREE.MeshBasicMaterial({color:0x4a8a3a,transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
@@ -476,7 +488,7 @@ function fire(u,dt){if(!u.T.fire||u.under||u.shelter||u.crawl)return;u.cd-=dt;
   if(!p)return;if(!aimOK(u,p.x,p.z,true))return;rnd(u,p);u.cd=3;u.revealT=2;u.txT=3;strike(u,p.x,p.z,48*rangeF(Math.hypot(p.x-u.x,p.z-u.z),MEFF,MR),{splash:.6,small:1});return}if(u.cd>0||(u.T.setup&&u.setupLeft>0))return;
  const r2=u.T.range**2,inR=e=>{const w=wpnFor(u,e),d=Math.hypot(e.x-u.x,e.z-u.z);return d<=w.max&&d>=w.min};let tgt=null,best=1e9;
  if(u.forceT&&u.forceT.alive&&!(u.T.splash&&u.forceT.T.air)&&vis[u.side].has(u.forceT)&&inR(u.forceT)&&(u.T.splash||los(u,u.forceT)))tgt=u.forceT;
- else for(const e of vis[u.side]){if(!e.alive||(u.T.splash&&e.T.air)||(e.under&&!u.T.splash&&!u.T.storm))continue;const w=wpnFor(u,e),dd=Math.hypot(e.x-u.x,e.z-u.z),d=dd*dd-(u.T.at&&e.T.veh?1e5:0)-(dd<=w.eff?1e5:0);if(inR(e)&&d<best&&(u.T.splash||e.under||los(u,e))){best=d;tgt=e}}
+ else for(const e of vis[u.side]){if(SEC.includes(u.t)&&u.ent&&u.face!=null){const fx=Math.sin(u.face),fz=Math.cos(u.face),dx=e.x-u.x,dz=e.z-u.z,dl=Math.hypot(dx,dz)||1;if((dx*fx+dz*fz)/dl<-.7071)continue}if(!e.alive||(u.T.splash&&e.T.air)||(e.under&&!u.T.splash&&!u.T.storm))continue;const w=wpnFor(u,e),dd=Math.hypot(e.x-u.x,e.z-u.z),d=dd*dd-(u.T.at&&e.T.veh?1e5:0)-(dd<=w.eff?1e5:0);if(inR(e)&&d<best&&(u.T.splash||e.under||los(u,e))){best=d;tgt=e}}
  const dmg=u.T.fire*DMG*u.T.rof;
  if(u.T.splash&&u.forceP&&(u.forceP.x-u.x)**2+(u.forceP.z-u.z)**2<=r2&&!(u.forceT&&tgt===u.forceT))tgt=null;
  if(!tgt){if(!u.T.splash)return;let p=null;if(u.forceP&&(u.forceP.x-u.x)**2+(u.forceP.z-u.z)**2<=r2)p=u.forceP;else{let bd=1e9;for(const f of(u.side===0?ghosts.values():aiFix.values())){if((f.rds||0)>=3)continue;const d=(f.x-u.x)**2+(f.z-u.z)**2;if(d<=r2&&d<bd){bd=d;p=f}}}
@@ -704,16 +716,19 @@ const sel=new Set();
 const ringMat=[new THREE.LineBasicMaterial({color:0x3dff3d}),new THREE.LineDashedMaterial({color:0x3dff3d,dashSize:.5,gapSize:.7,transparent:true,opacity:.7}),new THREE.LineDashedMaterial({color:0x9a9a9a,dashSize:.3,gapSize:.9,transparent:true,opacity:.6})];
 const rings=[];
 function ring(m){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(73*3),3));const l=new THREE.Line(g,m);scene.add(l);return l}
-function syncRings(){const need=sel.size*3;while(rings.length<need)rings.push(ring(ringMat[rings.length%3]));let i=0;
+const arcL=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffd84a,transparent:true,opacity:.8}));scene.add(arcL);
+function syncArc(){const u=[...sel].find(u=>SEC.includes(u.t)&&u.ent&&u.face!=null);arcL.visible=!!u;if(!u)return;const R=u.T.eff||50,pts=[],P=a=>{const x=cl(u.x+Math.sin(a)*R,-HW,HW),z=cl(u.z+Math.cos(a)*R,-HW,HW);return[x,hAt(x,z)+.3,z]},a0=u.face-Math.PI*.75,a1=u.face+Math.PI*.75,c=[u.x,hAt(u.x,u.z)+.3,u.z];
+ pts.push(...c,...P(a0),...c,...P(a1));for(let k=0;k<54;k+=2)pts.push(...P(a0+(a1-a0)*k/54),...P(a0+(a1-a0)*(k+1)/54));arcL.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pts,3))}
+function syncRings(){syncArc();const need=sel.size*3;while(rings.length<need)rings.push(ring(ringMat[rings.length%3]));let i=0;
  for(const u of sel){for(const[k,r]of[[0,u.T.rad+.5],[1,u.T.range],[2,u.T.vis]]){const l=rings[i++];l.visible=r>0;const p=l.geometry.attributes.position.array;
   for(let a=0;a<=72;a++){const th=a/72*Math.PI*2,x=u.x+Math.cos(th)*r,z=u.z+Math.sin(th)*r;p[a*3]=x;p[a*3+1]=hAt(cl(x,-HW,HW),cl(z,-HW,HW))+.25;p[a*3+2]=z}
   l.geometry.attributes.position.needsUpdate=true;if(k)l.computeLineDistances()}}
  for(;i<rings.length;i++)rings[i].visible=false}
 
 let tgt=new THREE.Vector3(-44,0,44),dist=60,yaw=-Math.PI/4,pitch=0.42,camGoal=null;
-function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.figs;if(!F)continue;const run=u.moving&&!paused&&!over,gc=u.mesh.userData.grid?Math.cos(u.yaw):0,gs=u.mesh.userData.grid?Math.sin(u.yaw):0;
-  for(const f of F){const d=f.userData;if(u.mesh.userData.grid){f.position.x=d.bx*gc-d.bz*gs;f.position.z=d.bx*gs+d.bz*gc}if(run)d.ph+=dt*(7+u.T.speed*2);const a=run?Math.sin(d.ph):0,w=d.amp=(d.amp||0)+((run?1:0)-(d.amp||0))*Math.min(1,dt*8);
-   d.legs[0].rotation.x=a*.75*w;d.legs[1].rotation.x=-a*.75*w;const th=.2*w,hy=.8465;d.up.rotation.x=th;d.up.position.y=hy*(1-Math.cos(th))+Math.abs(Math.cos(d.ph))*.07*w;d.up.position.z=-hy*Math.sin(th)}}}
+function animSquads(dt){for(const u of units){const F=u.alive&&u.mesh.userData.figs;if(!F)continue;const run=u.moving&&!paused&&!over,gc=Math.cos(u.yaw),gs=Math.sin(u.yaw),grid=u.mesh.userData.grid,fa=grid?faceOf(u):0;
+  F.forEach((f,fi)=>{const d=f.userData;if(grid){const t=teamW(fa,fi>>1),sd=(fi&1?1:-1)*.045,bx=t.x+t.vz*sd+t.vx*.015,bz=t.z-t.vx*sd+t.vz*.015;f.position.x=bx*gc-bz*gs;f.position.z=bx*gs+bz*gc;f.position.y=hAt(cl(u.x+bx,-HW,HW),cl(u.z+bz,-HW,HW))-hAt(u.x,u.z);f.rotation.y=u.moving?0:t.yaw-u.yaw}if(run)d.ph+=dt*(7+u.T.speed*2);const a=run?Math.sin(d.ph):0,w=d.amp=(d.amp||0)+((run?1:0)-(d.amp||0))*Math.min(1,dt*8);
+   d.legs[0].rotation.x=a*.75*w;d.legs[1].rotation.x=-a*.75*w;const th=.2*w,hy=.8465;d.up.rotation.x=th;d.up.position.y=hy*(1-Math.cos(th))+Math.abs(Math.cos(d.ph))*.07*w;d.up.position.z=-hy*Math.sin(th)})}}
 function focusOn(u){if(!u)return;camGoal={u,dist:Math.max(5,u.T.rad*10),t:0}}
 function camStep(dt){if(!camGoal)return;const u=camGoal.u;if(!u.alive||(u.side===0&&!sel.has(u))){camGoal=null;return}const k=Math.min(1,dt*4);tgt.x+=(u.x-tgt.x)*k;tgt.z+=(u.z-tgt.z)*k;if(camGoal.t<1.5){dist+=(camGoal.dist-dist)*k;pitch+=(.45-pitch)*k}camGoal.t+=dt}
 function placeCam(){{const gy=hAt(cl(tgt.x,-HW+.1,HW-.1),cl(tgt.z,-HW+.1,HW-.1));tgt.y+=(gy-(uview?3.5:0)-tgt.y)*.15}camera.position.set(tgt.x+dist*Math.cos(pitch)*Math.sin(yaw),tgt.y+dist*Math.sin(pitch),tgt.z+dist*Math.cos(pitch)*Math.cos(yaw));camera.lookAt(tgt)}
@@ -888,7 +903,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const tn of tunnels)if(tn.side===0&&tn.dirty){tn.dirty=false;if(!tn.line){tn.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xb6ffb6,dashSize:.6,gapSize:.3}));scene.add(tn.line)}tn.line.geometry.setFromPoints(tn.pts.map(q=>new THREE.Vector3(q.x,hAt(q.x,q.z)+.3,q.z)));tn.line.computeLineDistances()}
  for(const u of units)if(u.alive&&u.side===0&&u.tunTo){if(!u.headM){u.headM=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:0xb6ffb6,side:THREE.DoubleSide,transparent:true}));u.headM.rotation.x=-Math.PI/2;scene.add(u.headM)}u.headM.visible=true;u.headM.position.set(u.x,hAt(u.x,u.z)+.35,u.z);u.headM.scale.setScalar(1+.4*Math.sin(now/150));u.headM.material.opacity=.6+.4*Math.sin(now/150)}else if(u.headM)u.headM.visible=false;
  for(const u of units){if(!u.alive)continue;const show=u.side===0||vis[0].has(u);u.mesh.visible=show&&(!u.under||u.side===0);u.icon.sp.visible=show;u.drop.visible=show&&!u.under;u.icon.sp.material.opacity=u.under?.55:1;if(!show)continue;
-  let y=u.under?floorAt(u.x,u.z):u.shelter?floorAt(u.x,u.z):u.fy();const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
+  let y=u.under?floorAt(u.x,u.z):u.shelter?floorAt(u.x,u.z):u.fy();{const pc=SEC.includes(u.t)&&!u.under&&getPit(...cellOf(u.x,u.z));if(pc&&pc.slots!=null){y=u.fy()-(u.shelter?.2:.14*Math.min(1,pc.p));if(pc.camoG){const cm=!!u.camo&&u.ent;pc.camoG.visible=cm;for(const b of pc.berms)b.material=bermM[cm?1:0];for(const v of pc.covs)v.material=covM[cm?1:0]}}}const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
   if(fp&&!u.under&&!u.ent&&!bridgeAt(u.x,u.z)){const sn=Math.sin(u.yaw),cs=Math.cos(u.yaw),[L,Wd]=fp,hh=(dx,dz)=>hAt(cl(u.x+dx,-HW,HW),cl(u.z+dz,-HW,HW)),hf=hh(sn*L,cs*L),hb=hh(-sn*L,-cs*L),hr=hh(cs*Wd,-sn*Wd),hl=hh(-cs*Wd,sn*Wd);
    const ty=Math.max(y,(hf+hb)/2,(hl+hr)/2),tp=-Math.atan2(hf-hb,2*L),tr=Math.atan2(hr-hl,2*Wd),k=Math.min(1,dt*9);u.ry=u.ry==null?ty:u.ry+(ty-u.ry)*k;u.rp=(u.rp||0)+(tp-(u.rp||0))*k;u.rr=(u.rr||0)+(tr-(u.rr||0))*k;y=Math.max(u.ry,y)}else{u.ry=null;u.rp=0;u.rr=0}
   u.mesh.position.set(u.x-Math.sin(u.yaw)*rc,y,u.z-Math.cos(u.yaw)*rc);u.mesh.rotation.order='YXZ';u.mesh.rotation.x=u.rp||0;u.mesh.rotation.z=u.rr||0;{const md=u.mesh.userData;if(u.hitT>0){u.hitT-=dt;md.mat.emissive.setHex(0xffffff)}else md.mat.emissive.copy(md.em)}if(u.mesh.userData.tube)u.mesh.userData.tube.visible=!!u.mortar;if(u.mesh.userData.rotors)for(const ro of u.mesh.userData.rotors)ro.rotation.y+=dt*30;
