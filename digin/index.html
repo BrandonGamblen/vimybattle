@@ -191,6 +191,13 @@ refreshGeo();
   bridges.push({x:c.x,z:cz,n:ri.n,dir:ri.dir,len,w:c.w,y})}}
 function bridgeAt(x,z){for(const b of bridges){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.n[0]+dz*b.n[1])<b.len/2&&Math.abs(dx*b.dir[0]+dz*b.dir[1])<b.w/2+.3)return b}return null}
 const terrain=new THREE.Mesh(geo,new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0}));scene.add(terrain);
+const TREES=(()=>{let sd=7331;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const P=[];
+ for(const[fx,fz,fr]of forests)for(let x=fx-fr;x<=fx+fr;x+=1.9)for(let z=fz-fr;z<=fz+fr;z+=1.9){const tx=x+(r()-.5)*1.4,tz=z+(r()-.5)*1.4,d=Math.hypot(tx-fx,tz-fz);if(d>fr-.4||Math.abs(tx)>HW-1||Math.abs(tz)>HW-1)continue;if(rivD(tx,tz)<4||Math.hypot(Math.abs(tx)-80.5,Math.abs(tz)-79.5)<2.2)continue;if(d>fr*.8&&r()<.45)continue;P.push([tx,tz,.75+r()*.6,r()*6.28])}
+ const g=new THREE.ConeGeometry(.42,1.25,6);g.translate(0,.62+.15,0);const tg=new THREE.CylinderGeometry(.06,.08,.3,5);tg.translate(0,.15,0);
+ const cm=new THREE.MeshPhongMaterial({color:0x2f9a2f,flatShading:true,shininess:0,emissive:0x0a2a0a}),tm=new THREE.MeshPhongMaterial({color:0x245a24,flatShading:true});
+ const C=new THREE.InstancedMesh(g,cm,P.length),T=new THREE.InstancedMesh(tg,tm,P.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+ P.forEach(([x,z,k,a],i)=>{Q.setFromAxisAngle(Y,a);S.set(k,k*(.9+.2*((i*37)%10)/10),k);V.set(x,h0At(x,z)-.03,z);M.compose(V,Q,S);C.setMatrixAt(i,M);T.setMatrixAt(i,M)});
+ C.raycast=()=>{};T.raycast=()=>{};scene.add(C,T);return{C,T,n:P.length}})();
 const WS=2,WN=N/WS,wl=[];for(let j=0;j<=WN;j++)for(let i=0;i<=WN;i++){if(i<WN)wl.push([i,j,i+1,j]);if(j<WN)wl.push([i,j,i,j+1]);}
 const wpos=new Float32Array(wl.length*6),wgeo=new THREE.BufferGeometry();wgeo.setAttribute('position',new THREE.BufferAttribute(wpos,3));
 function refreshWire(){let o=0;for(const[a,b,c,d]of wl)for(const[i,j]of[[a*WS,b*WS],[c*WS,d*WS]]){wpos[o++]=-W/2+i*CS;wpos[o++]=rh(idx(i,j))+.02;wpos[o++]=-W/2+j*CS}wgeo.attributes.position.needsUpdate=true}
