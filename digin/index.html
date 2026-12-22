@@ -1135,7 +1135,7 @@ try{$('mpName').value=localStorage.getItem('dt-name')||''}catch(e){}if(RELAY.inc
 {const j=new URLSearchParams(location.search).get('join');if(j){$('mpCode').value=j;setTimeout(()=>$('bJoin').click(),300)}}
 const clockEl=$('tm');let clock=0,visT=0,panT=0,last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- const ps=dist*.8*dt;if(keys.has('ArrowLeft'))pan(-ps,0);if(keys.has('ArrowRight'))pan(ps,0);if(keys.has('ArrowUp'))pan(0,ps);if(keys.has('ArrowDown'))pan(0,-ps);if(keys.has('q'))yaw+=dt;if(keys.has('e'))yaw-=dt;
+ const ps=dist*.8*dt;if(keys.has('ArrowLeft'))pan(-ps,0);if(keys.has('ArrowRight'))pan(ps,0);if(keys.has('ArrowUp'))pan(0,-ps);if(keys.has('ArrowDown'))pan(0,ps);if(keys.has('q'))yaw+=dt;if(keys.has('e'))yaw-=dt;
  if(!paused&&!over){clock+=dt;visT-=dt;aiT-=dt;if(visT<=0){visT=.25;updVis();comms();cutRep()}if(aiT<=0){aiT=MP?1.5:DSET[DIFF].ai;if(!MP)ai()}if(!MP&&MTIME[MISSION]&&clock>=MTIME[MISSION])endGame(MISSION==='defensive',MISSION==='defensive'?'you held the CP':'time ran out');
   for(const[k,f]of aiFix){f.ttl-=dt;if(f.ttl<=0)aiFix.delete(k)}
   for(const u of units)if(u.alive)stepUnit(u,dt);if(MP)netTick(dt);
