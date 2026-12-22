@@ -718,7 +718,7 @@ function digOn(u,tn,tx,tz,link){
 const TRC=[];let trcT=null;
 function tracer(a,b,c,k){const A=new THREE.Vector3(a.x,a.fy()+a.T.h*.8,a.z),B=new THREE.Vector3(b.x+(Math.random()-.5)*.3,b.fy()+b.T.h*.6,b.z+(Math.random()-.5)*.3),d=A.distanceTo(B),sp=k==='cannon'?150:k==='at'?25:85,L=Math.min(d,k==='at'?.6:k==='cannon'?3:2.2);
  const g=new THREE.BufferGeometry().setFromPoints([A.clone(),A.clone()]),l=new THREE.Line(g,new THREE.LineBasicMaterial({color:k==='at'?0xfff4c2:c,transparent:true,opacity:k==='rifle'?.8:1}));l.renderOrder=6;scene.add(l);TRC.push({l,A,B,d,sp,L,t:0})}
-function trcStep(t){const dt=trcT==null?0:Math.min(.1,t-trcT);trcT=t;if(paused)return;for(let i=TRC.length-1;i>=0;i--){const r=TRC[i];r.t+=dt;const h=Math.min(r.d,r.t*r.sp),tl=Math.max(0,h-r.L),p=r.l.geometry.attributes.position.array,f=v=>v/r.d;
+function trcStep(t){const dt=trcT==null?0:Math.min(.1,t-trcT);trcT=t;if(paused)return;for(let i=TRC.length-1;i>=0;i--){const r=TRC[i];r.t+=dt;const h=Math.min(r.d,r.t*r.sp),tl=Math.max(0,Math.min(r.d,r.t*r.sp-r.L)),p=r.l.geometry.attributes.position.array,f=v=>v/r.d;
   for(const[o,s]of[[0,tl],[3,h]]){p[o]=r.A.x+(r.B.x-r.A.x)*f(s);p[o+1]=r.A.y+(r.B.y-r.A.y)*f(s);p[o+2]=r.A.z+(r.B.z-r.A.z)*f(s)}r.l.geometry.attributes.position.needsUpdate=true;
   if(tl>=r.d-1e-3){scene.remove(r.l);r.l.geometry.dispose();r.l.material.dispose();TRC.splice(i,1)}}}
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
