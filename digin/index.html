@@ -833,6 +833,9 @@ function crash(u){if(MP&&!GST)NET.ev.push(['cr',u.id]);sfx('pop',u.x,u.z);fx(new
 function kamikaze(u,x,z){if(MP&&!GST)NET.ev.push(['kz',u.id,+x.toFixed(2),+z.toFixed(2)]);sfx('boomMed',x,z);const y=hAt(x,z);fx(new THREE.Vector3(x,y+.2,z),.25,0xfff4c2,.12,2.5,0);fx(new THREE.Vector3(x,y+.3,z),.3,0x7a7a7a,.8,3,1.4,true);crater(x,z,.9,.4);
  for(const e of units)if(e.alive&&e.side!==u.side&&!e.T.air){const d=Math.hypot(e.x-x,e.z-z);if(d<.9)hurt(e,180);else if(d<1.8)hurt(e,70*(1-d/1.8))}dropDrone(u)}
 function droneStep(u,dt){const op=u.parent;if(!op||!op.alive){crash(u);return}u.battery-=dt;u.moving=true;u.ent=false;
+ {const ew=units.find(e=>e.alive&&e.side!==u.side&&(e.t==='A'||e.t==='R')&&!e.under&&(e.x-u.x)**2+(e.z-u.z)**2<(e.t==='A'?225:64));
+  if(ew){const A=ew.t==='A';let down=false;if(u.t==='K'){if(!u.ewC){u.ewC=1;down=Math.random()<(A?.7:.35)}}else down=Math.random()<dt*(A?.25:.1);
+   if(down){if(ew.side===0&&ew.call)radio(ew,'Zero, '+ew.call+', enemy '+(u.t==='K'?'strike drone':'drone')+' defeated, out.');else if(op.side===0&&op.call)radio(op,'Zero, '+op.call+', lost the bird to vehicle EW, over.');if(op.reconDrone===u){op.reconDrone=null;op.reconCd=RCD[op.rtempo??1]}crash(u);return}}}
  const fly=(tx,tz,sp)=>{const dx=tx-u.x,dz=tz-u.z,d=Math.hypot(dx,dz);if(d>.05){const st=Math.min(d,sp*dt);u.x+=dx/d*st;u.z+=dz/d*st;u.yaw=Math.atan2(dx,dz)}return d};
  if(u.t==='Q'){u.alt=Math.min(7,u.alt+dt*4);op.txT=Math.max(op.txT,1);
   if(u.state!=='back'&&(Math.hypot(op.x-u.x,op.z-u.z)>DRR+14||!op.reconOn&&!u.mission||u.jammed||u.masked||u.battery<Math.hypot(op.x-u.x,op.z-u.z)/u.T.speed+3))u.state='back';
