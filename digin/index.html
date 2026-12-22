@@ -116,7 +116,7 @@ function landH(x0,z0){let h=0;const x=x0/MS,z=z0/MS;for(const[hx,hz,a,s]of hills
 function segCross(c,x1,z1,x2,z2){const rx=x2-x1,rz=z2-z1,sx=c.b[0]-c.a[0],sz=c.b[1]-c.a[1],den=rx*sz-rz*sx;if(Math.abs(den)<1e-9)return null;const qx=c.a[0]-x1,qz=c.a[1]-z1,uu=(qx*sz-qz*sx)/den,t=(qx*rz-qz*rx)/den;if(uu<0||uu>1)return null;return{t,u:uu}}
 const SHADOW=28;
 function cliffBlocks(a,ya,b,yb){for(const cf of CLIFFS){const c=segCross(cf,a.x,a.z,b.x,b.z);if(!c||c.t<.03||c.t>.97)continue;if(Math.min(c.u,1-c.u)*Math.hypot(b.x-a.x,b.z-a.z)>SHADOW)continue;const px=cf.a[0]+(cf.b[0]-cf.a[0])*c.t,pz=cf.a[1]+(cf.b[1]-cf.a[1])*c.t;let top=-1e9;for(let k=1;k<=4;k++)top=Math.max(top,hAt(px+cf.nx*k,pz+cf.nz*k));if(ya+(yb-ya)*c.u<top-.2)return true}return false}
-function los(a,b){const ya=a.fy()+(a.T.air?0:a.T.h*.9),yb=b.fy()+(b.T.air?0:b.T.h*.85),dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<2.2)return true;const n=Math.ceil(d/.7);for(let k=1;k<n;k++){const f=k/n,dd=f*d;if(dd<1.1||d-dd<1.1)continue;if(hAt(a.x+dx*f,a.z+dz*f)>ya+(yb-ya)*f)return false}return true}
+function los(a,b){const ya=a.fy()+(a.T.air?0:a.T.h*.9),yb=b.fy()+(b.T.air?0:b.T.h*.85),dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<2.2)return true;const n=Math.ceil(d/.7);let wd=0;for(let k=1;k<n;k++){const f=k/n,dd=f*d;if(dd<1.1||d-dd<1.1)continue;const px=a.x+dx*f,pz=a.z+dz*f;if(hAt(px,pz)>ya+(yb-ya)*f)return false;if(!a.T.air&&kindAt(px,pz)===1&&(wd+=d/n)>2.5)return false}return true}
 const FORD=[-92,-68],inFordX=x=>x>FORD[0]&&x<FORD[1];
 function rivDepth(x){return inFordX(x)?.7:2.6}
 const WLV=-1.6;function bedY(x){return inFordX(x)?WLV-.35:WLV-1}
@@ -247,16 +247,16 @@ const WLAB=[],WORLD={W:200,cols:'ABCDE',me:[2,2],names:{'1,1':'Jason','2,1':'Nic
 {const lm=new THREE.LineBasicMaterial({color:0x666666,transparent:true,opacity:0.5});for(const[x,z]of[[-HW,-HW],[HW,-HW],[-HW,HW],[HW,HW]]){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,GY,z),new THREE.Vector3(x,h0At(x*0.999,z*0.999),z)]);scene.add(new THREE.Line(g,lm))}}
 
 const T={
- B:{n:'Command post',dur:3000,fire:0,range:0,vis:30,speed:2,h:0.5,rad:0.5,dig:16,veh:1},
- A:{n:'Assault armor',dur:1500,fire:160,range:200,vis:60,speed:3.5,h:0.46,rad:0.5,dig:14,rof:1.2,veh:1,eff:200},
- C:{n:'Stormtroopers',dur:500,fire:320,range:70,vis:40,speed:8,h:0.55,rad:0.38,dig:5,rof:0.5,storm:1,eff:50},
- I:{n:'Infantry',dur:600,fire:125,range:70,vis:45,speed:4,h:0.55,rad:0.38,dig:6,rof:0.7,eff:50},
- H:{n:'Heavy weapons',dur:300,fire:260,range:300,vis:30,speed:3,h:0.41,rad:0.4,dig:10,rof:4,setup:8,splash:1,eff:200,min:10},
- R:{n:'Recon rover',dur:220,fire:30,range:150,vis:75,speed:11,h:0.4,rad:0.33,dig:7,stealth:1,rof:0.8,veh:1,eff:100},
- S:{n:'Anti-tank team',dur:420,fire:110,range:120,vis:60,speed:6,h:0.52,rad:0.4,dig:6,rof:2.5,at:1,eff:120,min:7},
- G:{n:'Signals',dur:250,fire:0,range:0,vis:50,speed:6,h:0.55,rad:0.4,dig:6,sigs:1,hide:.35},
- E:{n:'Sappers',dur:450,fire:60,range:70,vis:50,speed:3.5,h:0.55,rad:0.38,dig:4,rof:1,sapper:1,eff:50},
- U:{n:'Drone operator',dur:300,fire:30,range:70,vis:50,speed:4,h:0.55,rad:0.38,dig:6,rof:1,op:1,eff:50},
+ B:{n:'Command post',dur:3000,fire:0,range:0,vis:21,speed:2,h:0.5,rad:0.5,dig:16,veh:1},
+ A:{n:'Assault armor',dur:1500,fire:160,range:200,vis:42,speed:3.5,h:0.46,rad:0.5,dig:14,rof:1.2,veh:1,eff:200},
+ C:{n:'Stormtroopers',dur:500,fire:320,range:70,vis:28,speed:8,h:0.55,rad:0.38,dig:5,rof:0.5,storm:1,eff:50},
+ I:{n:'Infantry',dur:600,fire:125,range:70,vis:31,speed:4,h:0.55,rad:0.38,dig:6,rof:0.7,eff:50},
+ H:{n:'Heavy weapons',dur:300,fire:260,range:300,vis:21,speed:3,h:0.41,rad:0.4,dig:10,rof:4,setup:8,splash:1,eff:200,min:10},
+ R:{n:'Recon rover',dur:220,fire:30,range:150,vis:52,speed:11,h:0.4,rad:0.33,dig:7,stealth:1,rof:0.8,veh:1,eff:100},
+ S:{n:'Anti-tank team',dur:420,fire:110,range:120,vis:42,speed:6,h:0.52,rad:0.4,dig:6,rof:2.5,at:1,eff:120,min:7},
+ G:{n:'Signals',dur:250,fire:0,range:0,vis:35,speed:6,h:0.55,rad:0.4,dig:6,sigs:1,hide:.35},
+ E:{n:'Sappers',dur:450,fire:60,range:70,vis:35,speed:3.5,h:0.55,rad:0.38,dig:4,rof:1,sapper:1,eff:50},
+ U:{n:'Drone operator',dur:300,fire:30,range:70,vis:35,speed:4,h:0.55,rad:0.38,dig:6,rof:1,op:1,eff:50},
  Q:{n:'Recon drone',dur:80,fire:0,range:0,vis:25,speed:28,h:.4,rad:.5,dig:0,air:1,drone:1},
  K:{n:'Strike drone',dur:40,fire:0,range:0,vis:15,speed:40,h:.3,rad:.4,dig:0,air:1,drone:1}
 };
@@ -476,7 +476,7 @@ const posts=[[44,-36],[0,-48],[56,-18]];let postI=0;
 for(const u of units)if(u.side===1&&u.role==='def')u.post=posts[postI++];
 
 const vis=[new Set(),new Set()];
-function seen(o,t){const d2=(o.x-t.x)**2+(o.z-t.z)**2;if(o.under)return d2<=16;if(t.under)return d2<=16;if(t.T.always||t.revealT>5)return true;if(t.revealT>0)return d2<=(o.T.air?o.T.vis:o.T.vis*2)**2&&los(o,t);if(d2>(o.T.vis*1.2)**2||!los(o,t))return false;if(t.camo&&!t.moving){if(o.T.air)return d2<=9;if(d2>(o.T.vis*.35)**2)return false}if(t.T.sigs&&!t.moving)return d2<=SIGR*SIGR;let r=o.T.vis;if(t.cpDug)r*=.25;if(!t.moving&&!t.ent&&!t.T.veh&&clock-(t.lastHit??-99)<10)r*=.6;if(t.crawl)r*=.35;if(t.ent)r*=.5;if(kindAt(t.x,t.z)===1)r*=.6;if(t.T.stealth)r*=.7;if(t.T.hide)r*=t.T.hide;if(t.T.air)r*=1.2;if(t.T.veh)r*=1.1;if(t.moving)r*=1.15;return (o.x-t.x)**2+(o.z-t.z)**2<=r*r}
+function seen(o,t){const d2=(o.x-t.x)**2+(o.z-t.z)**2;if(o.under)return d2<=16;if(t.under)return d2<=16;if(t.T.always||t.revealT>5)return true;if(t.revealT>0)return d2<=(o.T.air?o.T.vis:o.T.vis*1.3)**2&&los(o,t);if(d2>(o.T.vis*1.2)**2||!los(o,t))return false;if(t.camo&&!t.moving){if(o.T.air)return d2<=9;if(d2>(o.T.vis*.35)**2)return false}if(t.T.sigs&&!t.moving)return d2<=SIGR*SIGR;let r=o.T.vis;if(t.cpDug)r*=.25;if(!t.moving&&!t.ent&&!t.T.veh&&clock-(t.lastHit??-99)<10)r*=.6;if(t.crawl)r*=.35;if(t.ent)r*=.5;if(kindAt(t.x,t.z)===1)r*=.6;if(t.T.stealth)r*=.7;if(t.T.hide)r*=t.T.hide;if(t.T.air)r*=1.2;if(t.T.veh)r*=1.1;if(t.moving)r*=1.15;return (o.x-t.x)**2+(o.z-t.z)**2<=r*r}
 function updVis(){for(const s of[0,1]){const prev=vis[s];const nv=new Set();for(const t of units)if(t.alive&&t.side!==s&&units.some(o=>o.alive&&o.side===s&&seen(o,t)))nv.add(t);
  if(s===0){for(const t of prev)if(!nv.has(t)&&t.alive)addGhost(t);for(const t of nv){removeGhost(t);if(!prev.has(t)){if(clock<1||clock-(t.rep??-99)<25){t.rep=t.rep??clock;continue}t.rep=clock;let sp=null,bd=1e9;for(const o of units)if(o.alive&&o.side===0&&seen(o,t)){const d=Math.hypot(o.x-t.x,o.z-t.z);if(d<bd){bd=d;sp=o}}const v=clock-lastContact>3?1:0;lastContact=clock;radio(sp,'Zero, '+callOf(sp)+', contact, '+edesc(t)+', grid '+gref(t.x,t.z)+', over.',{v})}}}vis[s]=nv}}
 function setGhost(key,x,z,ttl,link){let g=ghosts.get(key);if(!g){g={ic:makeIcon(null),ttl:0,x,z};g.ic.sp.userData.ghost=g;ghosts.set(key,g)}g.ttl=Math.max(g.ttl,ttl);g.x=cl(x,-HW+1,HW-1);g.z=cl(z,-HW+1,HW-1);g.ic.sp.position.set(g.x,GY,g.z);
