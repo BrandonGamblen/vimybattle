@@ -133,7 +133,7 @@ const mcell=(x,z)=>{const i=Math.floor(x+100),j=Math.floor(z+100);return i<0||j<
  let sd=4242;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  if(VUH)for(let py=40;py<890;py+=48)for(let px=0;px<900;px+=30){const tl=640-(py/900)*92,tr=838-(py/900)*126;if(px<tl+22||px>895||Math.abs(px-tr)<10)continue;if(r()<.42)continue;const x=px/4.5-100,z=py/4.5-100,k=mcell(x,z);if(k<0||MT[k]||Math.hypot(x-80.5,z+79.5)<6)continue;MB[k]=1;BH[k]=.35}}
 const RUB=new Uint8Array(MAPC*MAPC);// rubble: shelled buildings
-function shellBldg(x,z,dh,r){if(!VUH||typeof BLDG==='undefined')return;for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dz*dz>r*r+.5)continue;const k=mcell(x+dx,z+dz);if(k<0||!MB[k]||BH[k]<=.2)continue;const f=dx||dz?.5:1;BLDG.userData.hit(k,Math.max(.2,BH[k]-dh*f))}}
+function shellBldg(x,z,dh,r){if(!VUH||typeof BLDG==='undefined')return;for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dz*dz>r*r+.5)continue;const k=mcell(x+dx,z+dz);if(k<0||!MB[k]||BH[k]<=.2)continue;const f=dx||dz?.5:1,small=BH[k]<=1,d=small&&!(dx||dz)&&dh>=.4?9:dh*f*(small?2:1);BLDG.userData.hit(k,Math.max(.2,BH[k]-d))}}
 const bhAt=(x,z)=>{const k=mcell(x,z);return k<0?0:BH[k]};
 const forests=VUH?[]:[[-24,16,8],[8,24,7],[20,-14,6],[-6,-30,6],[32,22,5],[-38,-10,5],[-40,40,6],[42,-42,5],[-44,-44,7],[44,44,6]].map(([x,z,r])=>[x*MS,z*MS,r*MS]);
 const hills=VUH?[]:[[-14,-12,7,9],[18,8,4,7],[-30,-32,3,8],[30,-34,2.5,7],[-34,30,2,8],[34,30,-1.5,5]];
