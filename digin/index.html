@@ -118,7 +118,7 @@ const LEAF=(m=>m>=3&&m<=9)(new Date().getMonth());// live season: Apr-Oct leaf-o
 const MAPC=200,decM=r=>{const o=new Uint8Array(MAPC*MAPC);let p=0,v=0;for(const t of r.split(',')){const n=parseInt(t,36);if(v)o.fill(1,p,p+n);p+=n;v^=1}return o},MT=VUH?decM(MAPT):new Uint8Array(MAPC*MAPC),MB=VUH?decM(MAPB):new Uint8Array(MAPC*MAPC),BH=new Float32Array(MAPC*MAPC);
 const mcell=(x,z)=>{const i=Math.floor(x+100),j=Math.floor(z+100);return i<0||j<0||i>=MAPC||j>=MAPC?-1:j*MAPC+i};
 {// keep the two CP sites clear
- for(const[cx,cz]of[[-79.5,80.5],[80.5,-79.5]])for(let dz=-4;dz<=4;dz++)for(let dx=-4;dx<=4;dx++){const k=mcell(cx+dx,cz+dz);if(k>=0){MT[k]=0;MB[k]=0}}
+ for(const[cx,cz,R]of[[-79.5,80.5,4],[80.5,-79.5,4],[80,80,4],[-71,-75.5,1]])for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const k=mcell(cx+dx,cz+dz);if(k>=0){MT[k]=0;MB[k]=0}}
  // town blocks: big connected groups are 5-storey blocks, small ones low buildings
  const seen=new Uint8Array(MAPC*MAPC);for(let k=0;k<MAPC*MAPC;k++){if(!MB[k]||seen[k])continue;const q=[k];seen[k]=1;for(let h=0;h<q.length;h++){const c=q[h],i=c%MAPC,j=(c/MAPC)|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(j+dj)*MAPC+i+di;if(i+di>=0&&i+di<MAPC&&j+dj>=0&&j+dj<MAPC&&MB[n]&&!seen[n]){seen[n]=1;q.push(n)}}}const ht=q.length>=6?1.5:.7;for(const c of q)BH[c]=ht}
  // dacha plots east of the long tree line: small huts on a plot grid
@@ -506,9 +506,11 @@ class Unit{constructor(t,side,x,z,role){Object.assign(this,{id:uid++,t,side,x,z,
  depth(){if(INF.includes(this.t)&&!this.under){const c=getPit(...cellOf(this.x,this.z));if(c&&c.slots!=null)return c.depth*c.p}return h0At(this.x,this.z)-this.y()}
 }
 let FLIP=0,MP=false,GST=false,NET=null;
-function spawn(side){const c=side^FLIP,f=c?-1:1,bx=-80*f,bz=80*f;
+var START='neutral';const TOWN=[-71,-75.5];
+function startOf(c){if(VUH&&START!=='neutral'){const town=START==='defensive'?c===0:c===1;return town?TOWN:[80,80]}return c?[80,-80]:[-80,80]}
+function spawn(side){const c=side^FLIP,[bx,bz]=startOf(c),[ex,ez]=startOf(1-c),fl=Math.hypot(ex-bx,ez-bz)||1,Fx=(ex-bx)/fl,Fz=(ez-bz)/fl,ra=Math.atan2(Fx,Fz)-Math.atan2(Math.SQRT1_2,-Math.SQRT1_2),ca=Math.cos(ra),sa=Math.sin(ra);
  const L=[['B',0,0],['A',6,-9,'assault'],['I',2,-12,'def'],['I',12,-4,'def'],['H',4,-3,'art'],['R',-4,-12,'scout'],['S',10,-6,'assault'],['C',8,-11,'assault'],['G',-8,-7,'sigs'],['U',0,-7,'op'],['E',-2,-9,'sapper']];
- for(const[t,dx,dz,role]of L){const u=new Unit(t,side,snapC(bx+f*dx),snapC(bz+f*dz),side?role:undefined);u.yaw=c?-Math.PI*0.25:Math.PI*0.75;units.push(u)}}
+ for(const[t,dx,dz,role]of L){const rx=dx*ca+dz*sa,rz=-dx*sa+dz*ca,u=new Unit(t,side,snapC(cl(bx+rx,-HW+2,HW-2)),snapC(cl(bz+rz,-HW+2,HW-2)),side?role:undefined);u.yaw=Math.atan2(Fx,Fz);units.push(u)}}
 const base=[],beacons=[];
 function setupUnits(){if(FLIP){spawn(1);spawn(0)}else{spawn(0);spawn(1)}
 {const CS={B:'Zero',A:'Hammer',H:'Thunder',R:'Ghost',S:'Lancer',C:'Viking',G:'Sparrow',U:'Raven',E:'Mole'};let ic=0;for(const u of units)if(u.side===0)u.call=u.t==='I'?['Two-One','Two-Two','Two-Three'][ic++]:CS[u.t]}
@@ -517,10 +519,11 @@ for(const o of beacons)scene.remove(o.m);beacons.length=0;
 for(const b of base)for(let k=0;k<3;k++)for(const lvl of[0,1]){const m=new THREE.Mesh(new THREE.RingGeometry(.965,1,64),new THREE.MeshBasicMaterial({color:COL[b.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);beacons.push({m,b,ph:k/3,lvl})}}
 setupUnits();
 function homeCam(){const b=base[0],L=Math.hypot(b.x,b.z)||1,ux=-b.x/L,uz=-b.z/L;tgt.set(b.x+ux*16,hAt(b.x+ux*16,b.z+uz*16),b.z+uz*16);dist=48;pitch=.62;yaw=Math.atan2(b.x,b.z);camGoal=null}
-function rebuildUnits(){for(const u of units){scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}units.length=0;uid=0;sel.clear();vis[0].clear();vis[1].clear();setupUnits();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
+function rebuildUnits(){for(const u of units){scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}units.length=0;uid=0;sel.clear();vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
 function beaconStep(t){for(const{m,b,ph,lvl}of beacons){if(!b.alive||(b.side!==0&&!vis[0].has(b))){m.visible=false;continue}m.visible=true;const p=(t/3+ph)%1;if(lvl)m.position.set(b.x,GY,b.z);else{const tp=b.mesh.localToWorld(b.mesh.userData.tip.clone());m.position.copy(tp)}m.scale.setScalar(.6+p*(lvl?14:9));m.material.opacity=(1-p)*(lvl?.55:.85)}}
-const posts=[[44,-36],[0,-48],[56,-18]];let postI=0;
-for(const u of units)if(u.side===1&&u.role==='def')u.post=posts[postI++];
+function assignPosts(){const b=base[1],e=base[0];if(!b||!e)return;const fl=Math.hypot(e.x-b.x,e.z-b.z)||1,Fx=(e.x-b.x)/fl,Fz=(e.z-b.z)/fl,ra=Math.atan2(Fx,Fz)-Math.atan2(-Math.SQRT1_2,Math.SQRT1_2),ca=Math.cos(ra),sa=Math.sin(ra);
+ const O=[[-36,44],[-80,32],[-24,62]];let i=0;for(const u of units)if(u.side===1&&u.role==='def'){const[dx,dz]=O[i++%3];u.post=[cl(b.x+dx*ca+dz*sa,-HW+3,HW-3),cl(b.z-dx*sa+dz*ca,-HW+3,HW-3)]}}
+assignPosts();
 
 const vis=[new Set(),new Set()];
 function seen(o,t){const d2=(o.x-t.x)**2+(o.z-t.z)**2;if(o.under)return d2<=16;if(t.under)return d2<=16;if(t.T.always||t.revealT>5)return true;if(t.revealT>0)return d2<=(o.T.air?o.T.vis:o.T.vis*1.3)**2&&los(o,t);if(d2>(o.T.vis*1.2)**2||!los(o,t))return false;if(!t.moving){const tk=kindAt(t.x,t.z);if(tk===3&&t.camo)return o.T.air?d2<=4:d2<=36;if(tk===1&&LEAF&&o.T.air&&d2>9)return false}if(!o.T.air&&d2<=36)return true;if(t.camo&&!t.moving){if(o.T.air)return d2<=9;if(d2>(o.T.vis*.35)**2)return false}if(t.T.sigs&&!t.moving)return d2<=SIGR*SIGR;let r=o.T.vis;if(t.cpDug)r*=.5;if(!t.moving&&!t.ent&&!t.T.veh&&clock-(t.lastHit??-99)<10)r*=.6;if(t.crawl)r*=.35;if(t.ent)r*=.5;if(kindAt(t.x,t.z)===1)r*=.6;if(t.T.stealth)r*=.7;if(t.T.hide)r*=t.T.hide;if(t.T.air)r*=1.2;if(t.T.veh)r*=1.1;if(t.moving)r*=1.15;return (o.x-t.x)**2+(o.z-t.z)**2<=r*r}
@@ -1061,7 +1064,7 @@ function applyMission(){if(MP)return;const b1=base[1];let k=0;
  for(const u of units){if(u.side!==1||!u.alive||u.t==='B')continue;
   if(MISSION==='offensive'&&['assault','scout'].includes(u.role)){const a=(k++)*1.3;u.role='def';u.post=[b1.x+Math.cos(a)*(8+k),b1.z+Math.sin(a)*(8+k)]}
   if(MISSION==='defensive'&&u.role==='def')u.role='assault'}}
-let PNAME='';function beginGame(){try{$('pnm').textContent=' · '+($('mpName').value.trim()||PNAME)}catch(e){}homeCam();applyMission();initAudio();if(!sapOn)for(const u of units)if(u.t==='E'&&u.alive){u.alive=false;scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link);sel.delete(u)}$('menu').hidden=true;started=true;paused=false;coachStart();if(MP)$('bPause').disabled=true}
+let PNAME='';function beginGame(){if(VUH&&!MP&&MISSION!=='neutral'&&START!==MISSION){START=MISSION;rebuildUnits()}try{$('pnm').textContent=' · '+($('mpName').value.trim()||PNAME)}catch(e){}homeCam();applyMission();initAudio();if(!sapOn)for(const u of units)if(u.t==='E'&&u.alive){u.alive=false;scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link);sel.delete(u)}$('menu').hidden=true;started=true;paused=false;coachStart();if(MP)$('bPause').disabled=true}
 for(const b of document.querySelectorAll('[data-map]')){b.setAttribute('aria-pressed',b.dataset.map===MAPID);b.onclick=()=>{if(b.dataset.map===MAPID)return;try{localStorage.setItem('dt-map',b.dataset.map)}catch(e){}const u=new URL(location.href);u.searchParams.delete('map');u.searchParams.delete('join');location.href=u.toString()}}
 function nameOK(){const n=$('mpName').value.trim();$('nmHint').textContent='';try{localStorage.setItem('dt-name',n)}catch(e){}return true}
 {let pt=null;const tryPw=async(v,quiet)=>{if(!v){$('mapSt').textContent='';return}const ok=await unlockWorld(v);$('mapSt').textContent=ok?'Map names unlocked':quiet?'':'Wrong password';if(ok)try{localStorage.setItem('dt-mapk',v)}catch(e){}};$('mapPw').addEventListener('input',()=>{clearTimeout(pt);pt=setTimeout(()=>tryPw($('mapPw').value),500)});try{const v=localStorage.getItem('dt-mapk');if(v)tryPw(v,true)}catch(e){}}
