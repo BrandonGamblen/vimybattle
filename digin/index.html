@@ -234,8 +234,27 @@ const TREES=(()=>{let sd=7331;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  for(const[g,m]of[[cg,cm],[tg,tm]]){const I=new THREE.InstancedMesh(g,m,P.length);P.forEach(([x,z,k,a],i)=>{Q.setFromAxisAngle(Y,a);S.set(k,k,k);V.set(x,h0At(x,z)-.03,z);M.compose(V,Q,S);I.setMatrixAt(i,M)});I.raycast=()=>{};scene.add(I);out.push(I)}
  return{out,n:P.length}})();
 const BLDG=(()=>{const P=[];for(let k=0;k<MAPC*MAPC;k++)if(MB[k])P.push(k);const g=new THREE.BoxGeometry(1,1,1);g.translate(0,.5,0);
- const m=new THREE.MeshPhongMaterial({color:0x5f6f5f,flatShading:true,shininess:0}),I=new THREE.InstancedMesh(g,m,P.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3();
- const IX=new Map(),put=(k,i)=>{const x=k%MAPC-100+.5,z=((k/MAPC)|0)-100+.5,h=Math.max(.02,BH[k]),w=BH[k]<.5&&!RUB[k]?.55:.92;S.set(w,h,w);V.set(x,h0At(x,z)-.05,z);M.compose(V,Q,S);I.setMatrixAt(i,M)};P.forEach((k,i)=>{IX.set(k,i);put(k,i)});I.raycast=()=>{};scene.add(I);I.userData.hit=(k,h)=>{const i=IX.get(k);if(i==null)return;BH[k]=h;RUB[k]=1;put(k,i);I.instanceMatrix.needsUpdate=true};
+ const BH0=new Float32Array(BH),DM=new Float32Array(P.length);P.forEach((k,i)=>DM[i]=RUB[k]?.7:.12);const dA=new THREE.InstancedBufferAttribute(DM,1);g.setAttribute('aDmg',dA);
+ const m=new THREE.MeshPhongMaterial({color:0x5f6f5f,flatShading:true,shininess:0});
+ m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aDmg;varying vec3 vWP;varying vec3 vON;varying float vDmg;varying float vDist;varying float vBase;').replace('#include <project_vertex>',`#include <project_vertex>
+ vec4 bw=vec4(transformed,1.0);vBase=0.0;
+ #ifdef USE_INSTANCING
+ bw=instanceMatrix*bw;vBase=instanceMatrix[3].y;
+ #endif
+ bw=modelMatrix*bw;vWP=bw.xyz;vON=normal;vDmg=aDmg;vDist=-mvPosition.z;`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vON;varying float vDmg;varying float vDist;varying float vBase;\nfloat hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat pock(vec2 p,float sc,float dn){vec2 g=p/sc,id=floor(g),o=fract(g)-.5;float h=hh(id);o-=(vec2(hh(id+3.1),hh(id+7.7))-.5)*.4;return step(h,dn)*(1.-smoothstep(.12+.15*fract(h*37.),.32+.15*fract(h*37.),length(o)));}').replace('#include <color_fragment>',`#include <color_fragment>
+  float side=1.0-step(.5,abs(vON.y)),hc=abs(vON.x)>.5?vWP.z:vWP.x,ly=vWP.y-vBase,near=1.0-smoothstep(20.0,55.0,vDist);
+  if(side>.5&&vDmg<.6&&ly>.02){float tx=hc/.3,ty=ly/.3,fl=floor(ty);vec2 f=fract(vec2(tx,ty));float bt=floor(tx);
+   float isDoor=(1.0-step(.5,fl))*step(2.5,mod(bt+floor(vWP.x*3.7+vWP.z*1.3),4.0));
+   float win=(1.0-isDoor)*step(.27,f.x)*step(f.x,.73)*step(.38,f.y)*step(f.y,.82);
+   float door=isDoor*step(.32,f.x)*step(f.x,.68)*step(f.y,.78);
+   float blown=step(hh(vec2(bt,fl)+floor(vWP.xz*.5)),vDmg*.8);
+   diffuseColor.rgb*=mix(1.0,mix(.22,.06,blown),max(win,door)*near);}
+  vec2 pc=side>.5?vec2(hc,vWP.y):vWP.xz;float dn=.04+vDmg*.45;
+  float pk=max(pock(pc,.045,dn),pock(pc+13.7,.11,dn*.6));
+  diffuseColor.rgb*=1.0-.5*pk*mix(.35,1.0,near);`)};
+ const I=new THREE.InstancedMesh(g,m,P.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3();
+ const IX=new Map(),put=(k,i)=>{const x=k%MAPC-100+.5,z=((k/MAPC)|0)-100+.5,h=Math.max(.02,BH[k]),w=BH[k]<.5&&!RUB[k]?.55:.92;S.set(w,h,w);V.set(x,h0At(x,z)-.05,z);M.compose(V,Q,S);I.setMatrixAt(i,M)};P.forEach((k,i)=>{IX.set(k,i);put(k,i)});I.raycast=()=>{};scene.add(I);I.userData.hit=(k,h)=>{const i=IX.get(k);if(i==null)return;BH[k]=h;RUB[k]=1;put(k,i);I.instanceMatrix.needsUpdate=true;DM[i]=Math.max(DM[i],.3,1-h/Math.max(.01,BH0[k]));dA.needsUpdate=true};
  const eg=new THREE.EdgesGeometry(g),lm=new THREE.LineBasicMaterial({color:0xc8d8c8,transparent:true,opacity:.35}),L=new THREE.InstancedMesh?null:null;I.material.color.setHex(0x5f6f5f);return I})();
 if(VUH){const rd=[[[0,268],[480,0]],[[838,0],[712,900]],[[0,268],[-20,280]]],pts=[],sy=(x,z)=>h0At(x,z)+.04;
  for(const[a,b]of rd){const ax=a[0]/4.5-100,az=a[1]/4.5-100,bx=b[0]/4.5-100,bz=b[1]/4.5-100,n=Math.ceil(Math.hypot(bx-ax,bz-az)/.5);for(let q=0;q<n;q++){const x0=ax+(bx-ax)*q/n,z0=az+(bz-az)*q/n,x1=ax+(bx-ax)*(q+1)/n,z1=az+(bz-az)*(q+1)/n;if(Math.abs(x0)>100||Math.abs(z0)>100)continue;pts.push(x0,sy(x0,z0),z0,x1,sy(x1,z1),z1)}}
