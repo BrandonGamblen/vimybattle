@@ -266,7 +266,7 @@ const BLDG=(()=>{const P=[];for(let k=0;k<MAPC*MAPC;k++)if(MB[k])P.push(k);const
   const R=[],B=[],N=[],pk=big?.24:.14;
   for(let i=0;i<(big?16:9);i++){const a=r()*6.283,d=Math.sqrt(r())*.4,x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d,h=rr(.04,.11)*(1.2-d)*(big?1.5:1),w=rr(.1,.28);R.push([BXG,mk(x,y0+h*.35+(.4-d)*pk*.6,z,w,h,rr(.1,.28),rr(-.5,.5),r()*6.3,rr(-.5,.5))])}
   for(let i=0;i<6;i++){const x=cx+rr(-.36,.36),z=cz+rr(-.36,.36);R.push([BXG,mk(x,y0+rr(.08,.16),z,rr(.14,.26),.025,rr(.1,.2),rr(-.6,.6),r()*6.3,rr(-.6,.6))])}
-  const ns=big?rr(3,5)|0:rr(1,3)|0;for(let i=0;i<ns;i++){const c=r()*4|0,ex=[-1,1,1,-1][c],ez=[-1,-1,1,1][c],x=cx+ex*rr(.2,.4)+rr(-.12,.12),z=cz+ez*rr(.2,.4)+rr(-.12,.12),h=big?H0*rr(.22,.55):Math.max(.12,H0*rr(.4,.9)),w=rr(.07,.15),d=rr(.05,.1),tx=rr(-.12,.12),tz=rr(-.12,.12),ry=r()*6.3;
+  const ns=big?rr(3,5)|0:rr(1,3)|0;for(let i=0;i<ns;i++){const c=r()*4|0,ex=[-1,1,1,-1][c],ez=[-1,-1,1,1][c],x=cx+ex*rr(.2,.4)+rr(-.12,.12),z=cz+ez*rr(.2,.4)+rr(-.12,.12),h=big?H0*rr(.1,.25):Math.max(.08,H0*rr(.2,.45)),w=rr(.07,.15),d=rr(.05,.1),tx=rr(-.12,.12),tz=rr(-.12,.12),ry=r()*6.3;
    R.push([BXG,mk(x,y0+h/2,z,w,h,d,tx,ry,tz)]);R.push([BXG,mk(x+rr(-.02,.02),y0+h+.02,z,w*rr(.4,.7),rr(.04,.1),d*.9,tx+rr(-.4,.4),ry,tz+rr(-.4,.4))]);
    if(r()<.7){const sw=rr(.12,.22),sa=ry+rr(-.3,.3);R.push([BXG,mk(x+Math.cos(sa)*sw*.5,y0+h*rr(.3,.7),z-Math.sin(sa)*sw*.5,sw,.02,rr(.08,.14),rr(-.15,.15),sa,rr(-.5,.5))])}
    for(let j=0;j<4;j++)B.push([CYG,mk(x+rr(-.03,.03),y0+h+rr(.02,.06),z+rr(-.03,.03),.004,rr(.06,.14),.004,rr(-.7,.7),r()*6.3,rr(-.7,.7))])}
