@@ -272,7 +272,7 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));G.add(new THREE.LineSegments(lg,tunEdge));
  {const sp=[],bp=[],sy=(x,z)=>hAt(x,z)+.05;for(const k of L0){const i=Math.floor(k/CK),j=k%CK,cx=X(i)+.5,cz=Z(j)+.5;
    for(const[di,dj]of[[1,0],[0,1]])if(L0.has(k2(i+di,j+dj))){const nx=cx+di,nz=cz+dj;for(let q=0;q<4;q++){const x0=cx+di*q/4,z0=cz+dj*q/4,x1=cx+di*(q+1)/4,z1=cz+dj*(q+1)/4;sp.push(x0,sy(x0,z0),z0,x1,sy(x1,z1),z1)}}
-   if(TOP.has(k)){const x0=X(i)+.06,x1=X(i+1)-.06,z0=Z(j)+.06,z1=Z(j+1)-.06,C=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];for(let q=0;q<4;q++){const a=C[q],b=C[(q+1)%4];bp.push(a[0],sy(a[0],a[1])+.02,a[1],b[0],sy(b[0],b[1])+.02,b[1])}}}
+   if(TOP.has(k)||DUGOUTS.some(d=>d.dug&&d.dug.tn.side===0&&d.ci===i&&d.cj===j)){const x0=X(i)+.06,x1=X(i+1)-.06,z0=Z(j)+.06,z1=Z(j+1)-.06,C=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];for(let q=0;q<4;q++){const a=C[q],b=C[(q+1)%4];bp.push(a[0],sy(a[0],a[1])+.02,a[1],b[0],sy(b[0],b[1])+.02,b[1])}}}
   if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));const l=new THREE.LineSegments(g,tunTrace);l.computeLineDistances();l.renderOrder=4;G.add(l)}
   if(bp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));const l=new THREE.LineSegments(g,tunPort);l.renderOrder=4;G.add(l)}}
  TUNG=G;scene.add(G)}
