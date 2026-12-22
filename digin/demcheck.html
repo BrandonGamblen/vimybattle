@@ -10,7 +10,7 @@
   const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
   const C1=ep2*Math.cos(p1)**2,T1=Math.tan(p1)**2,N1=a/Math.sqrt(1-e2*Math.sin(p1)**2),R1=a*(1-e2)/Math.pow(1-e2*Math.sin(p1)**2,1.5),D=x/(N1*k0);
   const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
-  const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);return[lat*180/Math.PI,33+lon*180/Math.PI]}
+  const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);return[lat*180/Math.PI,39+lon*180/Math.PI]}
  const n2=2**Z,tx=lo=>(lo+180)/360*n2*256,ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n2*256;
  (async()=>{const P=new Float64Array(NP*NP*2);let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
   for(let j=0;j<NP;j++)for(let i=0;i<NP;i++){const[la,lo]=utm2ll(E0+i*ST,N0+(NP-1-j)*ST),px=tx(lo),py=ty(la),k=(j*NP+i)*2;P[k]=px;P[k+1]=py;x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
