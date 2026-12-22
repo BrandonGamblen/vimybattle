@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>DEM sampler</title></head>
+<body><pre id="o">working…</pre>
+<script>
+// Samples AWS Terrain Tiles (Terrarium) at 10 m UTM posts.
+// ?e0=368000&n0=5291000&zone=37&n=201&step=10&z=15
+const q=new URLSearchParams(location.search);
+const E0=+(q.get('e0')||368000),N0=+(q.get('n0')||5291000),ZONE=+(q.get('zone')||37),NP=+(q.get('n')||201),ST=+(q.get('step')||10),Z=+(q.get('z')||15);
+function utm2ll(E,N){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),x=E-500000,y=N,M=y/k0,mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+ const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+ const C1=ep2*Math.cos(p1)**2,T1=Math.tan(p1)**2,N1=a/Math.sqrt(1-e2*Math.sin(p1)**2),R1=a*(1-e2)/Math.pow(1-e2*Math.sin(p1)**2,1.5),D=x/(N1*k0);
+ const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+ const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);return[lat*180/Math.PI,(ZONE-1)*6-180+3+lon*180/Math.PI]}
+const n2=2**Z,tx=lon=>(lon+180)/360*n2*256,ty=lat=>(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2*n2*256;
+(async()=>{const pts=[];let xmin=1e18,xmax=-1e18,ymin=1e18,ymax=-1e18;
+ for(let j=0;j<NP;j++)for(let i=0;i<NP;i++){const[la,lo]=utm2ll(E0+i*ST,N0+(NP-1-j)*ST),px=tx(lo),py=ty(la);pts.push([px,py]);xmin=Math.min(xmin,px);xmax=Math.max(xmax,px);ymin=Math.min(ymin,py);ymax=Math.max(ymax,py)}
+ const t0x=Math.floor(xmin/256),t1x=Math.floor((xmax+1)/256),t0y=Math.floor(ymin/256),t1y=Math.floor((ymax+1)/256),W=(t1x-t0x+1)*256,H=(t1y-t0y+1)*256;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});
+ for(let x=t0x;x<=t1x;x++)for(let y=t0y;y<=t1y;y++){const im=new Image();im.crossOrigin='anonymous';im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png`;await im.decode();g.drawImage(im,(x-t0x)*256,(y-t0y)*256)}
+ const d=g.getImageData(0,0,W,H).data,el=(x,y)=>{const k=(y*W+x)*4;return d[k]*256+d[k+1]+d[k+2]/256-32768};
+ let out=[],mn=1e9,mx=-1e9;for(const[px,py]of pts){const X=px-t0x*256-.5,Y=py-t0y*256-.5,x0=Math.floor(X),y0=Math.floor(Y),u=X-x0,v=Y-y0;
+  const h=el(x0,y0)*(1-u)*(1-v)+el(x0+1,y0)*u*(1-v)+el(x0,y0+1)*(1-u)*v+el(x0+1,y0+1)*u*v;mn=Math.min(mn,h);mx=Math.max(mx,h);out.push(Math.round((h-100)*10))}
+ document.getElementById('o').textContent='N='+NP+' step='+ST+' z='+Z+' min='+mn.toFixed(2)+' max='+mx.toFixed(2)+' rows north->south, decimetres above 100 m, base36 3 chars\nDATA:'+out.map(v=>v.toString(36).padStart(3,'0')).join('')+':END';
+})().catch(e=>document.getElementById('o').textContent='ERR '+e);
+</script></body></html>
