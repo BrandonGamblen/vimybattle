@@ -541,9 +541,9 @@ function unitBeacons(t){for(const u of units){if(u.t==='B'||u.T.drone)continue;
   const show=u.alive&&!u.under&&!u.cpDug&&(u.side===0||vis[0].has(u)),tx=u.txT>0,per=tx?1:3;
   u.ub.forEach((m,k)=>{if(!show){m.visible=false;if(!u.alive){scene.remove(m);m.material.dispose()}return}m.visible=true;const p=(t/per+k/2+(u.id%7)/7)%1;m.position.set(u.x,u.mesh.position.y+.06,u.z);m.scale.setScalar(.15+p*(tx?3.5:2.2));m.material.opacity=(1-p)*(tx?.75:.3)});
   if(!u.alive)u.ub=null}}
-function beaconStep(t){unitBeacons(t);for(const{m,b,ph,lvl}of beacons){if(!b.alive||(b.side!==0&&!vis[0].has(b))){m.visible=false;continue}m.visible=true;const p=(t/3+ph)%1;if(lvl)m.position.set(b.x,GY,b.z);else{const tp=b.mesh.localToWorld(b.mesh.userData.tip.clone());m.position.copy(tp)}m.scale.setScalar(.6+p*(lvl?14:9));m.material.opacity=(1-p)*(lvl?.55:.85)}}
+function beaconStep(t){unitBeacons(t);trcStep(t);for(const{m,b,ph,lvl}of beacons){if(!b.alive||(b.side!==0&&!vis[0].has(b))){m.visible=false;continue}m.visible=true;const p=(t/3+ph)%1;if(lvl)m.position.set(b.x,GY,b.z);else{const tp=b.mesh.localToWorld(b.mesh.userData.tip.clone());m.position.copy(tp)}m.scale.setScalar(.6+p*(lvl?14:9));m.material.opacity=(1-p)*(lvl?.55:.85)}}
 function assignPosts(){const b=base[1],e=base[0];if(!b||!e)return;const fl=Math.hypot(e.x-b.x,e.z-b.z)||1,Fx=(e.x-b.x)/fl,Fz=(e.z-b.z)/fl,ra=Math.atan2(Fx,Fz)-Math.atan2(-Math.SQRT1_2,Math.SQRT1_2),ca=Math.cos(ra),sa=Math.sin(ra);
- const O=[[-36,44],[-80,32],[-24,62]];let i=0;for(const u of units)if(u.side===1&&u.role==='def'){const[dx,dz]=O[i++%3];u.post=[cl(b.x+dx*ca+dz*sa,-HW+3,HW-3),cl(b.z-dx*sa+dz*ca,-HW+3,HW-3)]}}
+ const O=[[-36,44],[-80,32],[-24,62]];let i=0;for(const u of units)if(u.side===1&&u.role==='def'&&!u.fixedPost){const[dx,dz]=O[i++%3];u.post=[cl(b.x+dx*ca+dz*sa,-HW+3,HW-3),cl(b.z-dx*sa+dz*ca,-HW+3,HW-3)]}}
 assignPosts();
 
 const vis=[new Set(),new Set()];
@@ -715,7 +715,12 @@ function digOn(u,tn,tx,tz,link){
  let xFirst=Math.abs(ax)>=Math.abs(az);if(L>1){const a=pts[L-2],b=pts[L-1];if(Math.abs(b.x-a.x)>Math.abs(b.z-a.z)){if(Math.abs(ax)>.3)xFirst=true}else if(Math.abs(az)>.3)xFirst=false}
  u.tunQ=xFirst?[{x:tx,z:u.z},{x:tx,z:tz}]:[{x:u.x,z:tz},{x:tx,z:tz}];u.tunQ=u.tunQ.filter(q=>Math.hypot(q.x-u.x,q.z-u.z)>.15);if(!u.tunQ.length)u.tunQ=[{x:tx,z:tz}];
  u.tunTo={x:tx,z:tz};pts.push({x:u.x,z:u.z});u.ti=pts.length-1;tn.bT=0;if(u.side===0)radio(u,'Mole, digging to grid '+gref(tx,tz)+', out.',{v:1})}
-function tracer(a,b,c){const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x,a.fy()+a.T.h*.8,a.z),new THREE.Vector3(b.x,b.fy()+b.T.h*.6,b.z)]);const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:c,transparent:true}));scene.add(l);effects.push({o:l,ttl:.09,max:.09})}
+const TRC=[];let trcT=null;
+function tracer(a,b,c,k){const A=new THREE.Vector3(a.x,a.fy()+a.T.h*.8,a.z),B=new THREE.Vector3(b.x+(Math.random()-.5)*.3,b.fy()+b.T.h*.6,b.z+(Math.random()-.5)*.3),d=A.distanceTo(B),sp=k==='cannon'?150:k==='at'?25:85,L=Math.min(d,k==='at'?.6:k==='cannon'?3:2.2);
+ const g=new THREE.BufferGeometry().setFromPoints([A.clone(),A.clone()]),l=new THREE.Line(g,new THREE.LineBasicMaterial({color:k==='at'?0xfff4c2:c,transparent:true,opacity:k==='rifle'?.8:1}));l.renderOrder=6;scene.add(l);TRC.push({l,A,B,d,sp,L,t:0})}
+function trcStep(t){const dt=trcT==null?0:Math.min(.1,t-trcT);trcT=t;if(paused)return;for(let i=TRC.length-1;i>=0;i--){const r=TRC[i];r.t+=dt;const h=Math.min(r.d,r.t*r.sp),tl=Math.max(0,h-r.L),p=r.l.geometry.attributes.position.array,f=v=>v/r.d;
+  for(const[o,s]of[[0,tl],[3,h]]){p[o]=r.A.x+(r.B.x-r.A.x)*f(s);p[o+1]=r.A.y+(r.B.y-r.A.y)*f(s);p[o+2]=r.A.z+(r.B.z-r.A.z)*f(s)}r.l.geometry.attributes.position.needsUpdate=true;
+  if(tl>=r.d-1e-3){scene.remove(r.l);r.l.geometry.dispose();r.l.material.dispose();TRC.splice(i,1)}}}
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.35,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 const RINGG=new THREE.RingGeometry(.8,1,48);
 function shock(x,y,z,r,ttl){const m=new THREE.Mesh(RINGG,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.position.set(x,y+.2,z);m.scale.setScalar(r*.25);scene.add(m);effects.push({o:m,ttl,max:ttl,grow:3.5})}
@@ -745,7 +750,7 @@ function fire(u,dt){if(!u.T.fire||u.under||u.shelter||u.crawl)return;u.cd-=dt;if
   if(!p)return;{const dd=Math.hypot(p.x-u.x,p.z-u.z);if(dd<(u.T.min||0))return;if(!aimOK(u,p.x,p.z,true))return;rnd(u,p);u.cd=u.T.rof;u.revealT=2;u.txT=3;strike(u,p.x,p.z,dmg*rangeF(dd,u.T.eff||u.T.range,u.T.range))}return}
  if(!aimOK(u,tgt.x,tgt.z,!!u.T.splash))return;u.cd=u.T.rof;u.revealT=2;u.txT=3;const W_=wpnFor(u,tgt),D_=Math.hypot(tgt.x-u.x,tgt.z-u.z),RF=rangeF(D_,W_.eff,W_.max);
  let sd=dmg;if(!u.T.splash&&W_.k==='rifle'){const iv=D_<=10?.25:D_<=W_.eff?.25+.95*(D_-10)/Math.max(1,W_.eff-10):1.2+1.8*Math.min(1,(D_-W_.eff)/Math.max(1,W_.max-W_.eff)),g=D_<=10?1.3:D_<=W_.eff?1.3-.7*(D_-10)/Math.max(1,W_.eff-10):.6;sd=u.T.fire*DMG*iv*g;u.cd=iv*(.75+Math.random()*.5)}
- if(u.T.splash)strike(u,tgt.x,tgt.z,dmg*RF);else{tracer(u,tgt,COL[u.side]);sfx(W_.k,u.x,u.z,u);if(W_.k!=='rifle'){const e5=W_.eff*.5;let ph=D_<=e5?.9:.9-.6*Math.min(1,(D_-e5)/Math.max(1,W_.max-e5));if(tgt.moving)ph*=.6;if(u.moving)ph*=.5;if(tgt.ent)ph*=.7;if(Math.random()>ph)return}if(u.T.storm&&(u.gc=(u.gc||0)+1)%3===0)strike(u,tgt.x,tgt.z,40,{splash:.35,small:1,gren:1});hurt(tgt,(u.raid&&u.raid.ph==='assault'?2.5:1)*(tgt.shelter&&u.T.storm?10:1)*sd*(tgt.ent?(u.T.storm?1.2:(getPit(...cellOf(tgt.x,tgt.z))||{}).dug?.15:.3):1)*W_.mul*RF*(tgt.T.veh&&W_.k==='rifle'?.1:1));if(!tgt.alive&&u.side===0&&u.call)radio(u,u.call+', target destroyed, out.')}}
+ if(u.T.splash)strike(u,tgt.x,tgt.z,dmg*RF);else{tracer(u,tgt,COL[u.side],W_.k);sfx(W_.k,u.x,u.z,u);if(W_.k!=='rifle'){const e5=W_.eff*.5;let ph=D_<=e5?.9:.9-.6*Math.min(1,(D_-e5)/Math.max(1,W_.max-e5));if(tgt.moving)ph*=tgt.t==='R'?.2:.6;if(u.moving)ph*=.5;if(tgt.ent)ph*=.7;if(Math.random()>ph)return}if(u.T.storm&&(u.gc=(u.gc||0)+1)%3===0)strike(u,tgt.x,tgt.z,40,{splash:.35,small:1,gren:1});hurt(tgt,(u.raid&&u.raid.ph==='assault'?2.5:1)*(tgt.shelter&&u.T.storm?10:1)*sd*(tgt.ent?(u.T.storm?1.2:(getPit(...cellOf(tgt.x,tgt.z))||{}).dug?.15:.3):1)*W_.mul*RF*(tgt.T.veh&&W_.k==='rifle'?.1:1)*(tgt.t==='R'&&tgt.moving&&D_>10?.35:1));if(!tgt.alive&&u.side===0&&u.call)radio(u,u.call+', target destroyed, out.')}}
 const shells=[];
 let AC=null,master=null,NB=null,REV=null,sndOn=true,vol=.55;try{const v=localStorage.getItem('dt-vol');if(v!=null)vol=+v}catch(e){}try{sndOn=localStorage.getItem('dt-snd')!=='0'}catch(e){}
 const sLast={};
@@ -958,6 +963,8 @@ function ai(){const known=[...vis[1]];const near=u=>{let b=null,bd=1e9;for(const
    const pick=p=>{let b=null,bd=1e9;for(const k of[...known,...fx]){const d=Math.hypot(k.x-p.x,k.z-p.z)+(k.ent?-8:0);if(d<bd){bd=d;b=k}}return b||base[0]};
    if(u.under&&u.tn){const h=u.tn.pts[u.tn.pts.length-1],tg=pick(h);if(u.charges>0&&Math.hypot(tg.x-h.x,tg.z-h.z)<3.5){u.fuse=6;u.charges--}else if(u.tn.len<TMAX-1)startTunnel(u,tg.x,tg.z)}
    else if(u.charges>0){const tg=pick(u);startTunnel(u,tg.x,tg.z)}continue}
+  if(u.role==='fortify'){if(u.tunTo||u.route||u.cpath||u.trench||u.digging||u.dest||u.tunAfter)continue;const fs=u.fb&&u.fb[u.fbi];if(!fs)continue;
+   if(cKey(u.x,u.z)!==cKey(fs[0],fs[1])){startTunnel(u,fs[0],fs[1]);continue}const c=getPit(...cellOf(u.x,u.z));if(c&&c.dug){u.fbi++;continue}if(u.under){surfaceSap(u,true);continue}startTrench(u);continue}
   if(u.role==='def'){const[px,pz]=u.post;if(Math.hypot(px-u.x,pz-u.z)>1){if(!u.dest)moveTo(u,px,pz)}else if(!u.digging&&!u.ent)startDig(u);else if(u.ent&&!u.mortar){u.mortar=true;u.mset=5}}
   else if(u.role==='art'){if(n&&nd>u.T.range&&nd<u.T.range+25){const f=(nd-u.T.range*.85)/nd;moveTo(u,u.x+(n.x-u.x)*f,u.z+(n.z-u.z)*f)}else if(!u.dest&&!u.ent&&!u.digging&&!n)startDig(u)}
   else if(u.role==='scout'){if(u.dur<u.T.dur*.5)moveTo(u,u.home[0],u.home[1]);else if(!u.dest)moveTo(u,-90+Math.random()*110,-20+Math.random()*110)}
@@ -1080,7 +1087,23 @@ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{DIFF=b.dataset.d
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MISSION=b.dataset.m;try{localStorage.setItem('dt-mis',MISSION)}catch(e){}showOpts()});showOpts();
 function reinforce(side){const b=base[side],f=b.x<0?1:-1,role=side?'assault':undefined,add=[['A',10,-13,'Hammer-Two'],['I',5,-15,'Two-Three'],['S',14,-10,'Lancer-Two']];
  for(const[t,dx,dz,call]of add){const u=new Unit(t,side,snapC(b.x+f*dx),snapC(b.z+f*dz),role);u.yaw=f>0?Math.PI*.75:-Math.PI*.25;if(side===0)u.call=call;units.push(u)}}
-function applyMission(){if(MP)return;const b1=base[1];let k=0;
+// Computer holds Vuhledar: dug-in, tunnel-linked line along the town edge facing the field; CP, H, G, U deep in the town; sapper digs fall-back dugouts.
+function townDefence(){const S=1,P0=[-100,-40.4],P1=[6.7,-100],dx=P1[0]-P0[0],dz=P1[1]-P0[1],dl=Math.hypot(dx,dz),nx=dz/dl,nz=-dx/dl,taken=new Set(),fy=Math.atan2(-nx,-nz);
+ const site=(t,k)=>{let x=P0[0]+dx*t+nx*k,z=P0[1]+dz*t+nz*k;x=cl(x,-97,97);z=cl(z,-97,97);let best=null,bd=1e9;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const cx=snapC(x+a),cz=snapC(z+b),kk=mcell(cx,cz),ck=cKey(cx,cz);if(kk<0||MB[kk]||taken.has(ck))continue;const d=a*a+b*b;if(d<bd){bd=d;best=[cx,cz]}}if(!best)best=[snapC(x),snapC(z)];taken.add(cKey(best[0],best[1]));return best};
+ const own=t=>units.filter(u=>u.side===S&&u.alive&&u.t===t),put=(u,x,z)=>{u.x=x;u.z=z;u.dest=null;u.wps=null;u.goal=null;u.yaw=fy;u.mesh.position.set(x,hAt(x,z),z)};
+ const fwdT=[.16,.32,.48,.64,.8],fwd=fwdT.map(t=>site(t,3.5)),fb=[[.28,14],[.5,12],[.7,9]].map(([t,k])=>site(t,k));
+ const line=[...own('I'),...own('S'),...own('C'),...own('A')].slice(0,5);
+ line.forEach((u,i)=>{const[x,z]=fwd[i];put(u,x,z);u.role='def';u.post=[x,z];u.fixedPost=true;const[ci,cj]=cellOf(x,z),c=getPit(ci,cj,true);
+  if(INF.includes(u.t)){c.slots=faceOf(u,true);c.n=SEC.includes(u.t)?4:1;setPit(c,dD(u),1);buildDugout(c,S,u.yaw);u.camo=true}else setPit(c,dD(u),1);
+  u.ent=true;u.digging=false;u.digP=1;u.pitC=c;if(u.t==='I'){u.mortar=true;u.mset=5}});
+ for(const u of own('R')){const[x,z]=site(.92,5);put(u,x,z);u.role='def';u.post=[x,z];u.fixedPost=true;const c=getPit(...cellOf(x,z),true);setPit(c,dD(u),1);u.ent=true}
+ // the forward dugouts are linked by a tunnel run along the line
+ for(let i=1;i<fwd.length;i++){const a=fwd[i-1],b=fwd[i],L=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);tunnels.push({side:S,pts:[{x:a[0],z:a[1]},{x:b[0],z:a[1]},{x:b[0],z:b[1]}],len:L,exit:false,dirty:true,y:TUNL,branch:true})}
+ TUNDIRTY=true;
+ const deep={H:[-84,-88],G:[-60,-92],U:[-78,-66]};for(const t in deep)for(const u of own(t)){const[x,z]=site(...(()=>{const[px,pz]=deep[t];const tt=((px-P0[0])*dx+(pz-P0[1])*dz)/(dl*dl);return[tt,(px-P0[0])*nx+(pz-P0[1])*nz]})());put(u,x,z);if(t!=='U'){u.role='def';u.post=[x,z];u.fixedPost=true}}
+ for(const u of own('E')){const[x,z]=fwd[2];put(u,x,z);u.under=true;u.ent=false;u.role='fortify';u.fb=fb;u.fbi=0}
+ for(const u of units)if(u.side===S&&u.role==='assault')u.role='def',u.post=[u.x,u.z],u.fixedPost=true}
+function applyMission(){if(MP)return;const b1=base[1];let k=0;if(VUH&&MISSION==='offensive'){reinforce(0);townDefence();return}
  if(MISSION==='offensive')reinforce(0);if(MISSION==='defensive'&&DIFF==='hard')reinforce(1);
  for(const u of units){if(u.side!==1||!u.alive||u.t==='B')continue;
   if(MISSION==='offensive'&&['assault','scout'].includes(u.role)){const a=(k++)*1.3;u.role='def';u.post=[b1.x+Math.cos(a)*(8+k),b1.z+Math.sin(a)*(8+k)]}
