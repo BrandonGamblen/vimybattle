@@ -139,6 +139,7 @@ const mcell=(x,z)=>{const i=Math.floor(x+100),j=Math.floor(z+100);return i<0||j<
 const RUB=new Uint8Array(MAPC*MAPC);// rubble: shelled buildings
 function shellBldg(x,z,dh,r){if(!VUH||typeof BLDG==='undefined')return;if(dh<1){const k=mcell(x,z);if(k>=0&&MB[k]&&BH[k]>.2&&(dh>=.4||Math.random()<.35))BLDG.userData.chunk(k,1);return}for(let dz=-r;dz<=r;dz++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dz*dz>r*r+.5)continue;const k=mcell(x+dx,z+dz);if(k<0||!MB[k]||BH[k]<=.2)continue;const f=dx||dz?.5:1,small=BH[k]<=1,d=small&&!(dx||dz)&&dh>=.4?9:dh*f*(small?2:1);BLDG.userData.hit(k,Math.max(.2,BH[k]-d))}}
 const bhAt=(x,z)=>{const k=mcell(x,z);return k<0?0:BH[k]};
+function topAt(x,z){const g=hAt(x,z);if(!VUH||typeof BLDG==='undefined')return g;const k=mcell(x,z);if(k<0||!MB[k])return g;const R=BLDG.userData.rub.get(k);return Math.max(g,R?R.top:h0At(x,z)-.05+BH[k])}
 function inBldg(x,z){if(!VUH)return false;const k=mcell(x,z);return k>=0&&!!MB[k]}
 function cellar(u){if(!u.ent||u.under||!INF.includes(u.t)||!inBldg(u.x,u.z))return false;const c=getPit(...cellOf(u.x,u.z));return!!(c&&c.p>=1)}
 const forests=VUH?[]:[[-24,16,8],[8,24,7],[20,-14,6],[-6,-30,6],[32,22,5],[-38,-10,5],[-40,40,6],[42,-42,5],[-44,-44,7],[44,44,6]].map(([x,z,r])=>[x*MS,z*MS,r*MS]);
@@ -956,22 +957,22 @@ function buzzUpd(){if(!AC)return;let best=null,bd=1e9;for(const u of units)if(u.
 function heardBy(u,R){for(const e of units)if(e.alive&&e.side!==u.side&&!e.T.air&&(e.x-u.x)**2+(e.z-u.z)**2<R*R)return true;return false}
 function strike(u,x,z,dmg,o={}){if(!o.gren&&heardBy(u,o.small?60:100)){const j=()=>(Math.random()-.5)*(o.small?8:12);if(u.side===0){if(!aiFix.has(u))aiFix.set(u,{x:u.x+j(),z:u.z+j(),ttl:15})}else if(!vis[0].has(u))setGhost(u,u.x+j(),u.z+j(),15)}
  const rg=Math.hypot(x-u.x,z-u.z),sc=o.gren?.5:o.small?.4+rg*.01:.6+rg*.012,sx=cl(x+(Math.random()-.5)*sc,-HW+1,HW-1),sz=cl(z+(Math.random()-.5)*sc,-HW+1,HW-1);
- const a=new THREE.Vector3(u.x+Math.sin(u.yaw)*1.1,u.fy()+u.T.h*.85,u.z+Math.cos(u.yaw)*1.1),b=new THREE.Vector3(sx,hAt(sx,sz),sz),d=a.distanceTo(b);
+ const a=new THREE.Vector3(u.x+Math.sin(u.yaw)*1.1,u.fy()+u.T.h*.85,u.z+Math.cos(u.yaw)*1.1),b=new THREE.Vector3(sx,topAt(sx,sz),sz),d=a.distanceTo(b);
  if(!o.gren)sfx(o.small?'mortar':'arty',u.x,u.z);
  if(o.gren)a.set(u.x,u.y()+1.5,u.z);else if(o.small){a.set(u.x+Math.sin(u.yaw)*.7+Math.cos(u.yaw)*.7,u.y()+.8,u.z+Math.cos(u.yaw)*.45-Math.sin(u.yaw)*.7)}
  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a.clone(),a.clone()]),new THREE.LineBasicMaterial({color:0xfff4c2,transparent:true,opacity:o.small?.8:1}));line.renderOrder=6;scene.add(line);
  shells.push({noEnt:!!o.gren,a,b,T:o.gren?.45+d/18:o.small?.9+d/30:.45+d/45,t:0,apex:o.gren?.8+d*.25:o.small?2.5+d*.35:2+d*.22,line,sx,sz,dmg,side:u.side,splash:o.splash||u.T.splash,trail:o.small?.06:.12,kind:o.gren?'g':o.small?'m':'a',src:u});
  if(o.small){fx(a,.08,0xfff4c2,.05,1.4,0);fx(a,.12,0x9a9a9a,.45,2,1,true)}else{fx(a,.18,0xfff4c2,.07,1.6,0);fx(a,.22,0x9a9a9a,.6,2.2,1.2,true);u.recoil=.16}}
-function fx(p,r0,c,ttl,grow,rise,wire){if(wire&&grow>=3){shock(p.x,hAt(p.x,p.z),p.z,r0*3,Math.min(ttl,.55));glow(p,r0,0xffffff,Math.min(ttl,.2),1.2,rise);return}glow(p,r0,c,ttl,grow,rise)}
+function fx(p,r0,c,ttl,grow,rise,wire){if(wire&&grow>=3){shock(p.x,Math.max(hAt(p.x,p.z),p.y-.3),p.z,r0*3,Math.min(ttl,.55));glow(p,r0,0xffffff,Math.min(ttl,.2),1.2,rise);return}glow(p,r0,c,ttl,grow,rise)}
 const _h=new THREE.Vector3(),_t=new THREE.Vector3();
 function shellAt(sh,t,o){const k=cl(t/sh.T,0,1);o.lerpVectors(sh.a,sh.b,k);o.y+=4*sh.apex*k*(1-k);return o}
 function stepShells(dt){for(let i=shells.length-1;i>=0;i--){const sh=shells[i];sh.t+=dt;shellAt(sh,sh.t,_h);shellAt(sh,sh.t-sh.trail,_t);
  const pa=sh.line.geometry.attributes.position.array;pa[0]=_t.x;pa[1]=_t.y;pa[2]=_t.z;pa[3]=_h.x;pa[4]=_h.y;pa[5]=_h.z;sh.line.geometry.attributes.position.needsUpdate=true;
  if(sh.kind==='a'&&!sh.wh&&sh.T-sh.t<.7){sh.wh=1;sfx('whistle',sh.sx,sh.sz)}
  if(sh.t>=sh.T){scene.remove(sh.line);sh.line.geometry.dispose();shells.splice(i,1);impact(sh)}}}
-function impact(sh){const{sx,sz,dmg,side,splash,noEnt}=sh,y=hAt(sx,sz);sfx(sh.kind==='g'?'boomSmall':sh.kind==='m'?'boomMed':'boomBig',sx,sz);fx(new THREE.Vector3(sx,y+.2,sz),.3,0xfff4c2,.12,2.5,0);fx(new THREE.Vector3(sx,y+.3,sz),.35,0x7a7a7a,.9,3.5,1.5,true);
+function impact(sh){const{sx,sz,dmg,side,splash,noEnt}=sh,y=topAt(sx,sz),onB=y>hAt(sx,sz)+.05;sfx(sh.kind==='g'?'boomSmall':sh.kind==='m'?'boomMed':'boomBig',sx,sz);fx(new THREE.Vector3(sx,y+.2,sz),.3,0xfff4c2,.12,2.5,0);fx(new THREE.Vector3(sx,y+.3,sz),.35,0x7a7a7a,.9,3.5,1.5,true);
  for(let k=0;k<5;k++){const v=new THREE.Vector3((Math.random()-.5)*1.6,1.2+Math.random()*1.6,(Math.random()-.5)*1.6),q=new THREE.Vector3(sx,y+.1,sz);const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([q,q.clone().add(v)]),new THREE.LineBasicMaterial({color:0xc9e8a0,transparent:true}));scene.add(l);effects.push({o:l,ttl:.25,max:.25})}
- crater(sx,sz,1.2,.35);if(sh.kind!=='g')shellBldg(sx,sz,sh.kind==='a'?.4:.15,sh.kind==='a'?1:0);
+ if(!onB)crater(sx,sz,1.2,.35);if(sh.kind!=='g')shellBldg(sx,sz,sh.kind==='a'?.4:.15,sh.kind==='a'?1:0);
  let kills=0;for(const e of units)if(e.alive&&e.side!==side&&!e.T.air){const d=Math.hypot(e.x-sx,e.z-sz);if(e.under)continue;if(d<splash){hurt(e,dmg*(1-d/splash)**2*(cellar(e)?(noEnt?.5:.03):e.ent&&!noEnt?.5:1));if(!e.alive)kills++}}if(kills&&side===0&&sh.src&&sh.src.alive)radio(sh.src,callOf(sh.src)+', target destroyed, out.')}
 function detonate(u){sfx('boomHuge',u.x,u.z);shellBldg(u.x,u.z,9,4);blast(u.x,u.z);blast(u.x+1.5,u.z);blast(u.x,u.z+1.5);crater(u.x,u.z,4,1.6);for(const e of units)if(e.alive&&e.side!==u.side&&!e.T.air){const d=Math.hypot(e.x-u.x,e.z-u.z);if(d<4.5)hurt(e,450*(1-.5*d/4.5))}}
 function hasTargetInRange(u){const r2=u.T.range**2;for(const e of vis[u.side])if(e.alive&&(e.x-u.x)**2+(e.z-u.z)**2<=r2)return true;return false}
