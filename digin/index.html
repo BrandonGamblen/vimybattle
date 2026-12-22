@@ -227,7 +227,7 @@ const TREES=(()=>{let sd=7331;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),out=[];
  const tg=new THREE.CylinderGeometry(.05,.08,LEAF?.3:1.0,5);tg.translate(0,LEAF?.15:.5,0);const tm=new THREE.MeshPhongMaterial({color:0x3a4a30,flatShading:true});
  let cg,cm;if(LEAF){cg=new THREE.ConeGeometry(.42,1.25,6);cg.translate(0,.77,0);cm=new THREE.MeshPhongMaterial({color:0x2f9a2f,flatShading:true,shininess:0,emissive:0x0a2a0a})}
- else{cg=new THREE.IcosahedronGeometry(.42,0);cg.scale(1,1.2,1);cg.translate(0,.95,0);cm=new THREE.MeshBasicMaterial({color:0x7a8f6a,wireframe:true,transparent:true,opacity:.55})}
+ else{cg=new THREE.IcosahedronGeometry(.42,0);cg.scale(1,1.2,1);cg.translate(0,.95,0);cm=new THREE.MeshBasicMaterial({color:0x2f9a2f,wireframe:true,transparent:true,opacity:.55})}
  for(const[g,m]of[[cg,cm],[tg,tm]]){const I=new THREE.InstancedMesh(g,m,P.length);P.forEach(([x,z,k,a],i)=>{Q.setFromAxisAngle(Y,a);S.set(k,k,k);V.set(x,h0At(x,z)-.03,z);M.compose(V,Q,S);I.setMatrixAt(i,M)});I.raycast=()=>{};scene.add(I);out.push(I)}
  return{out,n:P.length}})();
 const BLDG=(()=>{const P=[];for(let k=0;k<MAPC*MAPC;k++)if(MB[k])P.push(k);const g=new THREE.BoxGeometry(1,1,1);g.translate(0,.5,0);
