@@ -734,7 +734,7 @@ for(const o of beacons)scene.remove(o.m);beacons.length=0;
 for(const b of base)for(let k=0;k<3;k++)for(const lvl of[0,1]){const m=new THREE.Mesh(new THREE.RingGeometry(.965,1,64),new THREE.MeshBasicMaterial({color:COL[b.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);beacons.push({m,b,ph:k/3,lvl})}}
 setupUnits();
 function homeCam(){povOff();const b=base[0],L=Math.hypot(b.x,b.z)||1,ux=-b.x/L,uz=-b.z/L;tgt.set(b.x+ux*16,hAt(b.x+ux*16,b.z+uz*16),b.z+uz*16);dist=48;pitch=.62;yaw=Math.atan2(b.x,b.z);camGoal=null}
-function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}units.length=0;uid=0;sel.clear();SUP.stock=[12,12];for(const p of PALLETS)scene.remove(p.mesh);PALLETS.length=0;vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
+function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}units.length=0;uid=0;sel.clear();SUP.stock=[12,12];AIA.ph='idle';for(const p of PALLETS)scene.remove(p.mesh);PALLETS.length=0;vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
 const UBG=new THREE.RingGeometry(.94,1,40);
 function unitBeacons(t){for(const u of units){if(u.t==='B'||u.T.drone)continue;
   if(!u.ub){if(!u.alive)continue;u.ub=[0,1].map(k=>{const m=new THREE.Mesh(UBG,new THREE.MeshBasicMaterial({color:COL[u.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);return m})}
@@ -1208,8 +1208,32 @@ function ai(){const known=[...vis[1]];const near=u=>{let b=null,bd=1e9;for(const
   else if(u.role==='sigs'){const[px,pz]=[16,44];if(Math.hypot(px-u.x,pz-u.z)>1.5){if(!u.dest)moveTo(u,px,pz)}else{if(!u.ent&&!u.digging)startDig(u);u.mode=units.some(p=>p.alive&&p.side===0&&Math.hypot(p.x-u.x,p.z-u.z)<JAM)?'jam':'listen'}}
   else if(u.role==='op'){if(!u.ent&&!u.digging&&!u.dest)startDig(u);u.reconOn=clock>10;u.strikeOn=true;if(!u.targets.length&&u.ammo>0){let b=null,bs=-1e9;for(const k of known){if(k.T.air)continue;const d=Math.hypot(k.x-u.x,k.z-u.z);if(d>DRR)continue;const sc=(k.t==='H'?3:k.t==='B'?2.5:k.ent?2:1)-d/DRR;if(sc>bs){bs=sc;b=k}}if(b)u.targets.push({unit:b,x:b.x,z:b.z})}}
   else if(u.role==='drone'){const tg=n||nearFix(u);if(u.dur<u.T.dur*.4)moveTo(u,u.home[0],u.home[1]);else if(tg){const d=Math.hypot(tg.x-u.x,tg.z-u.z);if(d>u.T.range*.8){const f=(d-u.T.range*.7)/d;moveTo(u,u.x+(tg.x-u.x)*f,u.z+(tg.z-u.z)*f)}}else if(!u.dest)moveTo(u,-60+Math.random()*80,-30+Math.random()*80)}
-  else if(u.role==='assault'&&clock>(MISSION==='defensive'?8:DSET[DIFF].as)){u.am=true;const tg=n||nearFix(u)||base[0];moveTo(u,tg.x+(Math.random()-.5)*4,tg.z+(Math.random()-.5)*4)}}}
+  }
+ aiAttack(known)}
 
+
+// Attack brain for the computer: gather the assault force out of sight, shell the objective, then advance together in bounds with armour giving covering fire; fall back and regroup when badly hurt
+const AIA={ph:'idle',t0:0};
+function aiAttack(known){const M=units.filter(u=>u.alive&&u.side===1&&u.role==='assault'&&!u.T.air);if(!M.length){AIA.ph='idle';return}
+ const st=clock>(MISSION==='defensive'?8:DSET[DIFF].as);if(!st)return;
+ const obj=(()=>{const tw=MISSION==='defensive'?TOWN:null;if(tw)return{x:tw[0],z:tw[1]};let b=null,bd=1e9;const c=M.reduce((a,u)=>[a[0]+u.x/M.length,a[1]+u.z/M.length],[0,0]);for(const k of known){if(k.T.air)continue;const d=Math.hypot(k.x-c[0],k.z-c[1]);if(d<bd){bd=d;b=k}}return b?{x:b.x,z:b.z}:{x:base[0].x,z:base[0].z}})();
+ const cen=()=>{const L=M.filter(u=>u.alive);return L.reduce((a,u)=>[a[0]+u.x/L.length,a[1]+u.z/L.length],[0,0])};
+ const str=()=>M.reduce((a,u)=>a+u.dur/u.T.dur,0);
+ const lineUp=(px,pz,ax,az)=>{const L=M.slice().sort((a,b)=>a.id-b.id),n=L.length,perp=[-az,ax];L.forEach((u,i)=>{const sup=u.t==='A',lat=(i-(n-1)/2)*2.6,back=sup?-5:0;const x=cl(px+perp[0]*lat+ax*back,PLAY.x0+1,PLAY.x1-1),z=cl(pz+perp[1]*lat+az*back,PLAY.z0+1,PLAY.z1-1);u.am=true;moveTo(u,x,z)})};
+ const [cx,cz]=cen();let dx=obj.x-cx,dz=obj.z-cz;const dist=Math.hypot(dx,dz)||1;dx/=dist;dz/=dist;
+ if(AIA.ph==='idle'||AIA.ph==='regroup'&&clock-AIA.t0>(DIFF==='hard'?40:70)){
+  AIA.ph='assemble';AIA.t0=clock;AIA.s0=str();const R=Math.max(28,Math.min(48,dist*.6));let ax=obj.x-dx*R,az=obj.z-dz*R;
+  // assembly area: a nearby square out of the objective's view (behind buildings or trees) when there is one
+  let best=[ax,az],bs=-1e9;for(let k=0;k<24;k++){const x=snapC(ax+(Math.random()-.5)*16),z=snapC(az+(Math.random()-.5)*16),mk=mcell(x,z);if(mk<0||MB[mk])continue;const pr={t:'probe',T:{air:0,h:.4},x:obj.x,z:obj.z,fy:()=>hAt(obj.x,obj.z)},tb={T:{air:0,h:.3},x,z,fy:()=>hAt(x,z)};const sc=(los(pr,tb)?0:5)-Math.hypot(x-ax,z-az)*.1;if(sc>bs){bs=sc;best=[x,z]}}
+  AIA.asm=best;lineUp(best[0],best[1],dx,dz);return}
+ if(AIA.ph==='assemble'){const inP=M.filter(u=>Math.hypot(u.x-AIA.asm[0],u.z-AIA.asm[1])<7).length;if(clock-AIA.t0>20&&!M.some(u=>u.dest)||inP>=Math.ceil(M.length*.8)||clock-AIA.t0>240){AIA.ph='prep';AIA.t0=clock}else{for(const u of M)if(!u.dest&&Math.hypot(u.x-AIA.asm[0],u.z-AIA.asm[1])>7)moveTo(u,AIA.asm[0]+(Math.random()-.5)*4,AIA.asm[1]+(Math.random()-.5)*4)}return}
+ if(AIA.ph==='prep'){// preparation fire on what is known around the objective
+  const tg=known.filter(k=>!k.T.air&&Math.hypot(k.x-obj.x,k.z-obj.z)<22);for(const u of units){if(!u.alive||u.side!==1||!u.T.splash||u.forceP)continue;const k=tg[Math.floor(Math.random()*tg.length)];if(k&&Math.hypot(k.x-u.x,k.z-u.z)<=u.T.range){u.forceP={x:k.x,z:k.z};u.fm=0}}
+  if(clock-AIA.t0>(DIFF==='hard'?18:DIFF==='medium'?28:40)){AIA.ph='assault';AIA.t0=clock;AIA.s0=str();AIA.bt=-99}return}
+ if(AIA.ph==='assault'){if(str()<AIA.s0*.45){AIA.ph='regroup';AIA.t0=clock;const R=40;for(const u of M){u.am=false;moveTo(u,cl(obj.x-dx*R+(Math.random()-.5)*6,PLAY.x0+1,PLAY.x1-1),cl(obj.z-dz*R+(Math.random()-.5)*6,PLAY.z0+1,PLAY.z1-1))}return}
+  const moving=M.filter(u=>u.dest).length;if(dist<7){for(const u of M){if(u.t==='A')continue;const[n]=(()=>{let b=null,bd=1e9;for(const k of known){const d=Math.hypot(k.x-u.x,k.z-u.z);if(d<bd){bd=d;b=k}}return[b]})();const t=n&&Math.hypot(n.x-u.x,n.z-u.z)<12?n:obj;if(!u.dest)moveTo(u,t.x+(Math.random()-.5)*2,t.z+(Math.random()-.5)*2)}return}
+  // bound forward about 120 m once most of the force has arrived, armour stays back on overwatch
+  if(moving<=Math.floor(M.length*.25)||clock-AIA.bt>30){AIA.bt=clock;const step=Math.min(12,dist-4);lineUp(cx+dx*step,cz+dz*step,dx,dz)}}}
 const sel=new Set();
 const ringMat=[new THREE.LineBasicMaterial({color:0x3dff3d}),new THREE.LineDashedMaterial({color:0x3dff3d,dashSize:.5,gapSize:.7,transparent:true,opacity:.7}),new THREE.LineDashedMaterial({color:0x9a9a9a,dashSize:.3,gapSize:.9,transparent:true,opacity:.6})];
 const rings=[];
