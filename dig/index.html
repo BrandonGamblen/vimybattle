@@ -819,7 +819,7 @@ function raidStep(u){const R=u.raid;if(!R)return;const t=R.t,d=Math.hypot(t.x-u.
 function startTrench(u){if(!u.T.dig||u.T.veh||u.under||!INF.includes(u.t))return;{const c=getPit(...cellOf(u.x,u.z));if(c&&c.dug&&(u.ent||u.shelter)){u.shelter=!u.shelter;if(u.side===0&&u.call)radio(u,u.call+(u.shelter?', taking cover in dugout, out.':', back in position, out.'));return}}if(!u.ent&&!u.digging)startDig(u);const[ci,cj]=cellOf(u.x,u.z),alongZ=Math.abs(Math.sin(u.yaw))>Math.abs(Math.cos(u.yaw)),q=[];
  for(const k of[]){const a=alongZ?ci:ci+k,b=alongZ?cj+k:cj;if(a<1||a>CN-2||b<1||b>CN-2)continue;const c=getPit(a,b);if(!c||c.p<1)q.push([a,b])}u.trench={q,p:0,dug:false}}
 function trenchStep(u,dt){const T0=u.trench;if(!T0||u.digging||u.moving)return;const dep=dD(u);
- if(T0.q.length){T0.p+=dt/(u.T.dig*.8);const[a,b]=T0.q[0],c=getPit(a,b,true);setPit(c,dep,Math.min(1,T0.p));if(T0.p>=1){T0.q.shift();T0.p=0}u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}return}
+ if(T0.q.length){T0.p+=dt/(u.T.dig*.8);const[a,b]=T0.q[0],c=getPit(a,b,true);setPit(c,dep,Math.min(1,T0.p));if(T0.p>=1){T0.q.shift();T0.p=0}u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}return}
  const c=getPit(...cellOf(u.x,u.z));if(c&&!c.dug){T0.p+=dt/(u.T.dig*1.5);if(T0.p>=1){buildDugout(c,u.side,u.yaw);u.trench=null;if(u.side===0&&u.call)radio(u,u.call+', dugout complete, dug in, out.')}}else u.trench=null}
 function surfaceSap(u,force){if(!u.under||u.route||u.tunTo||(u.cpath&&!force))return;if(!u.tn||u.tn.branch||force||u.cpath){u.cpath=null;u.x=snapC(u.x);u.z=snapC(u.z);const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,false);if(!(c&&c.p>0)){tunnels.push({side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL});getPit(ci,cj,true);TUNDIRTY=true}u.under=false;u.tn=null;startDig(u);return}const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);getPit(ci,cj,true)}u.under=false;u.tn=null;startDig(u)}
 function dD(u){return INF.includes(u.t)?.14:u.t==='A'?.15:u.t==='R'?.17:u.t==='B'?.2:u.t==='H'?.1:.8*u.T.h}
@@ -1027,7 +1027,7 @@ function sfxR(k,x,z,u){
  if(k==='rifle'){const b=u&&u.t==='C'?'smg':u&&u.t==='R'?'mg':u&&'GEU'.includes(u.t)?'carb':'rifle',far=Math.hypot(x-tgt.x,z-tgt.z)>22;if(playS(b+(far?'_f':'_n'),x,z,.75,.22))return}
  if(k==='at')playS('heavy_n',x,z,.55,.25);
  if(!VARIANTS[k])return;const o=outR(x,z,RVOL[k],RREV[k],0);if(o.peak<.003)return;const src=AC.createBufferSource();src.buffer=getBuf(k);src.playbackRate.value=.94+Math.random()*.12;src.connect(o.g);o.g.gain.setValueAtTime(o.peak,o.t0);src.start(o.t0)}
-function sfx(k,x,z,u){if(!AC||!sndOn)return;const m=SND[KCAT[k]];if(m==='off')return;const now=AC.currentTime;if(sLast[k]&&now-sLast[k]<.03)return;sLast[k]=now;if(m==='real'){sfxR(k,x,z,u);return}
+function sfx(k,x,z,u){if(!AC||!sndOn)return;const m=SND[KCAT[k]];if(m==='off')return;const now=AC.currentTime;if(sLast[k]&&now-sLast[k]<(k==='dig'?.8:.03))return;sLast[k]=now;if(m==='real'){sfxR(k,x,z,u);return}
  switch(k){
   case'rifle':nz(x,z,{dur:.08,f:2200,q:.9,type:'bandpass',vol:.35});nz(x,z,{dur:.12,f:500,vol:.25});break;
   case'cannon':nz(x,z,{dur:.45,f:700,f2:120,vol:.9});tn(x,z,{dur:.25,f:90,f2:45,vol:.5});break;
@@ -1140,13 +1140,13 @@ function stepUnit(u,dt){if(u.T.drone&&GST){if(u.nx!=null){const k=Math.min(1,dt*
    if(tn.len<TMAX&&u.tunQ&&u.tunQ.length){tn.pts.push({x:u.x,z:u.z});u.ti=tn.pts.length-1}
    else{u.tunTo=null;u.tunQ=null;u.ti=tn.pts.length-1;if(u.linkTo&&Math.hypot(u.linkTo.x-u.x,u.linkTo.z-u.z)<.2){tn.exit=true;tn.link=u.linkTo;TUNDIRTY=true;u.linkTo=null;if(u.side===0)radio(u,'Zero, Mole, tunnel complete, linked to dugout, over.')}else if(u.side===0)radio(u,'Zero, Mole, tunnel complete, grid '+gref(u.x,u.z)+', over.')}}
   else if(isRock(u.x+dx/d*.55,u.z+dz/d*.55)&&cKey(u.x+dx/d*.55,u.z+dz/d*.55)!==cKey(u.x,u.z)){u.x=snapC(u.x);u.z=snapC(u.z);hd.x=u.x;hd.z=u.z;tn.dirty=true;u.tunTo=null;u.tunQ=null;u.ti=tn.pts.length-1;if(u.side===0)radio(u,'Zero, Mole, hit rock, tunnel stopped, grid '+gref(u.x,u.z)+', over.')}
-  else{const st=Math.min(d,TS*dt);u.x+=dx/d*st;u.z+=dz/d*st;tn.len+=st;hd.x=u.x;hd.z=u.z;{const[ci,cj]=cellOf(u.x,u.z);const k=ci*CK+cj;if(!TLEV.has(k))tn.dirty=true;u.tlv=tlev(ci,cj,u.tlv!=null?u.tlv:floorAt(u.x,u.z))}u.noise=2;if(u.side===0){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.6;sfx('dig',u.x,u.z)}}u.yaw=Math.atan2(dx,dz);tn.bT=(tn.bT||0)-dt;if(tn.bT<=0){tn.bT=.4;tn.dirty=true}}
+  else{const st=Math.min(d,TS*dt);u.x+=dx/d*st;u.z+=dz/d*st;tn.len+=st;hd.x=u.x;hd.z=u.z;{const[ci,cj]=cellOf(u.x,u.z);const k=ci*CK+cj;if(!TLEV.has(k))tn.dirty=true;u.tlv=tlev(ci,cj,u.tlv!=null?u.tlv:floorAt(u.x,u.z))}u.noise=2;if(u.side===0){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}u.yaw=Math.atan2(dx,dz);tn.bT=(tn.bT||0)-dt;if(tn.bT<=0){tn.bT=.4;tn.dirty=true}}
   u.moving=true;u.ent=false;return}
  if(u.cpath){if(!u.cpath.length)cpDone(u);else{const q=u.cpath[0],dx=q.x-u.x,dz=q.z-u.z,d=Math.hypot(dx,dz),st=u.T.speed*dt;if(d<=st){u.x=q.x;u.z=q.z;u.cpath.shift()}else{u.x+=dx/d*st;u.z+=dz/d*st;u.yaw=Math.atan2(dx,dz)}}u.moving=true;u.ent=false;return}
  if(u.route){if(!u.route.length)arrive(u);else{const q=u.tn.pts[u.route[0]],dx=q.x-u.x,dz=q.z-u.z,d=Math.hypot(dx,dz),st=u.T.speed*dt;if(d<=st){u.x=q.x;u.z=q.z;u.ti=u.route.shift()}else{u.x+=dx/d*st;u.z+=dz/d*st;u.yaw=Math.atan2(dx,dz)}}
   if(u.under){u.moving=true;u.ent=false;return}}
  if(u.under){u.moving=false;u.ent=false;return}
- if((u.digging||u.tunTo)&&(u.side===0||vis[0].has(u))){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=.55+Math.random()*.3;sfx('dig',u.x,u.z)}}
+ if((u.digging||u.tunTo)&&(u.side===0||vis[0].has(u))){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}
  raidStep(u);trenchStep(u,dt);if(u.t==='B')cpStep(u,dt);if(u.digging){u.digP=Math.min(1,u.digP+dt/u.T.dig);digStep(u);if(u.digP>=1){u.digging=false;if(u.side===0&&u.call)radio(u,u.call+', dug in, out.',{v:u.T.sigs?0:1})}}
  let moving=false;
  if(u.dest&&!(u.am&&hasTargetInRange(u))){const dx=u.dest[0]-u.x,dz=u.dest[1]-u.z,d=Math.hypot(dx,dz);
