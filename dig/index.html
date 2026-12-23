@@ -421,7 +421,7 @@ const T={
 // Basic load each unit carries (doctrine figures turned into game shots). s: fire-seconds of small arms (each shot spends its own reload time), n: counted rounds. 2nd entry: mortar bombs (I) or hand grenades (ST)
 const AMMO={I:[['s',240,'Rifles and MG'],['n',12,'Mortar bombs','bombs']],C:[['s',240,'Rifles'],['n',12,'Grenades','gren.']],E:[['s',180,'Rifles']],U:[['s',120,'Rifles']],N:[['n',50,'Rifle rounds']],R:[['s',240,'MG']],A:[['s',600,'Coax MG'],['n',40,'Main gun rounds','main']],S:[['s',180,'Rifles'],['n',5,'Rockets','rockets']],H:[['n',25,'Mortar bombs']]};// A and S spend main-gun rounds and rockets only on vehicles
 function ammoInit(u){const L=AMMO[u.t];u.amo=L?L[0][1]:0;u.am2=L&&L[1]?L[1][1]:0;u.amoW=0}
-function ammoOut(u,two){return AMMO[u.t]&&(two?u.am2<=0:u.amo<=0)}
+function ammoOut(u,two){const L=AMMO[u.t];if(!L)return false;const e=two?L[1]:L[0],v=two?u.am2:u.amo;return e[0]==='n'?v<1:v<=0}
 function ammoUse(u,n,two){const L=AMMO[u.t];if(!L)return;if(two)u.am2=Math.max(0,u.am2-n);else u.amo=Math.max(0,u.amo-n);
  if(!u.req&&ammoNeed(u)>=.25){u.req=clock;if(u.side===0&&u.call&&!(u.amoW&16)){u.amoW|=16;radio(u,u.call+', ammo state three-quarters, request resupply, over.',{v:1})}}// reports and asks for resupply right away, not when empty
  if(u.side!==0||!u.call)return;const fr=two?u.am2/L[1][1]:u.amo/L[0][1],bit=two?2:1;
@@ -431,23 +431,56 @@ function ammoUse(u,n,two){const L=AMMO[u.t];if(!L)return;if(two)u.am2=Math.max(0
 const SUP={stock:[12,12],RAD:8,LOAD:5,GIVE:8};
 function ammoNeed(u){const L=AMMO[u.t];if(!L)return 0;let n=(L[0][1]-u.amo)/L[0][1];if(L[1])n=Math.max(n,(L[1][1]-u.am2)/L[1][1]);return n}
 function ammoGive(u,f){const L=AMMO[u.t];if(!L)return 0;const d=Math.min(f,ammoNeed(u));if(d<=0)return 0;u.amo=Math.min(L[0][1],u.amo+d*L[0][1]);if(L[1])u.am2=Math.min(L[1][1],u.am2+d*L[1][1]);if(ammoNeed(u)<.5)u.amoW&=16;if(ammoNeed(u)<.1){u.req=null;u.amoW=0}return d}
-function supplyStep(dt){// refill points: a parked truck (80 m), and the CP (40 m) while a truck is alive to stock it
+
+// Wrecks left where a unit is destroyed: burnt-out vehicles, scattered kit or fallen figures, a scorch mark
+const WRECKS=[];
+function wreckModel(t,kitMode){const g=new THREE.Group(),c1=0x1a1e1a,m=mat(c1),dk=new THREE.MeshBasicMaterial({color:0x070a07}),T=t.t;
+ const sc=new THREE.Mesh(new THREE.CircleGeometry(T==='A'||T==='L'||T==='B'?.62:.38,20),new THREE.MeshBasicMaterial({color:0x010301,transparent:true,opacity:.8,depthWrite:false}));sc.rotation.x=-Math.PI/2;sc.position.y=.012;g.add(sc);
+ const strip=(v,R)=>{const kill=[];v.traverse(o=>{if(o.isMesh&&o.geometry.type==='CylinderGeometry'){const p=o.geometry.parameters;if(o.material===undefined)return;if(p.radiusTop>=R&&p.height<.35&&o.material.color&&o.material.color.getHex()===0x070a07)kill.push(o)}});kill.forEach(o=>o.parent.remove(o))};
+ if(T==='A'){const v=model('A',c1);const tu=v.children.find(o=>o.type==='Group');v.remove(tu);v.scale.setScalar(.17);v.rotation.set(.05,0,.12);v.position.y=-.03;g.add(v);
+  tu.scale.setScalar(.17);tu.position.set(.36,.05,-.08);tu.rotation.set(.35,1.2,1.35);g.add(tu)}
+ else if('LRBHM'.includes(T)){const v=model(T,c1);v.scale.copy(t.mesh?t.mesh.scale:new THREE.Vector3(.2,.2,.2));
+  const kill=[];v.traverse(o=>{if(!o.isMesh)return;const p=o.geometry.parameters||{};if(o.geometry.type==='CylinderGeometry'&&p.radiusTop>=.26&&p.height<=.3)kill.push(o);if(T==='L'&&o.geometry.type==='CylinderGeometry'&&p.radiusTop>.6&&!p.openEnded)kill.push(o)});kill.forEach(o=>o.parent.remove(o));
+  if(T==='M'&&v.userData.legs)v.userData.legs.forEach((l,i)=>{l.rotation.z=(i%2?1:-1)*1.25;l.position.y=.25});
+  v.rotation.set(T==='M'?0:.06,0,T==='M'?.1:.22);v.position.y=T==='M'?-.04:-(.33*v.scale.y)*.55;g.add(v)}
+ else if('ICSGEUN'.includes(T)){
+  const cr=new THREE.Mesh(new THREE.RingGeometry(.1,.2,16),new THREE.MeshBasicMaterial({color:0x0b100b,transparent:true,opacity:.9,depthWrite:false}));cr.rotation.x=-Math.PI/2;cr.position.y=.016;g.add(cr);
+  if(kitMode){const n=T==='N'?1:3;for(let k=0;k<n;k++){const a=k*2.2+.4,r=.14+k*.05,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const hm=new THREE.Mesh(new THREE.SphereGeometry(.03,10,6,0,Math.PI*2,0,Math.PI/2),m);hm.position.set(x,.005,z);hm.rotation.x=k===1?Math.PI*.6:0;g.add(hm);
+    const rf=new THREE.Mesh(new THREE.BoxGeometry(.012,.01,.12),dk);rf.position.set(x+.05,.006,z-.03);rf.rotation.y=a*1.7;g.add(rf);
+    const bxm=new THREE.Mesh(new THREE.BoxGeometry(.035,.025,.022),m);bxm.position.set(x-.04,.013,z+.04);bxm.rotation.y=a;g.add(bxm)}}
+  else{const v=model(T,c1);v.userData.figs.forEach((f,k)=>{const rg=f.userData.rig;rg.apply(POSES.prone);f.rotation.set(0,(f.rotation.y||0)+k*2.3+.5,0);f.position.y=.004;f.position.x*=1.15;f.position.z*=1.15});if(v.userData.tube)v.userData.tube.visible=false;g.add(v)}}
+ return g}
+function placeWreck(t){if(t.T.drone||t.T.air)return;const g=wreckModel(t,KITW);g.position.set(t.x,hAt(t.x,t.z),t.z);g.rotation.y=(t.yaw||0)+(Math.random()-.5)*.6;scene.add(g);WRECKS.push(g)}
+let KITW=false;
+// Resupply works in whole loads, the way logistics drops pallets: a unit in reach is topped up to full at once
+const PALLETS=[];
+function palletMesh(side){const g=new THREE.Group(),m=mat(side?0x6a2a2a:0x2f7a2f),dk=new THREE.MeshBasicMaterial({color:0x050805});
+ const b=(w,h,d,x,y,z,mm)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm||m);o.position.set(x,y,z);g.add(o)};
+ b(.34,.04,.28,0,.02,0,dk);for(const[x,z]of[[-.09,-.07],[.09,-.07],[-.09,.07],[.09,.07]])b(.15,.09,.11,x,.085,z);b(.15,.09,.11,-.09,.175,0);b(.15,.09,.11,.09,.175,0);b(.36,.012,.012,0,.2,0,dk);return g}
+function dropPallet(side,x,z,load){let p=PALLETS.find(q=>q.side===side&&Math.hypot(q.x-x,q.z-z)<1.2);if(p){p.stock+=load;return p}p={side,x,z,stock:load,mesh:palletMesh(side)};p.mesh.scale.setScalar(.36);p.mesh.position.set(x,hAt(x,z),z);scene.add(p.mesh);PALLETS.push(p);return p}
+function topUp(u,src,sd,name){if(ammoNeed(u)<.2)return 0;const d=ammoGive(u,Math.min(1,src()));if(d>0){u.rsT=clock;if(sd===0&&u.call&&clock-(u.rsM||-99)>20){u.rsM=clock;radio(u,u.call+', resupplied from '+name+', out.',{v:1})}}return d}
+function supplyStep(dt){
+ // refill points: a parked truck (80 m), the CP (40 m) while a truck is alive, and pallets left in the field (20 m)
  for(const tr of units){if(!tr.alive||!(tr.t==='L'&&!tr.moving||tr.t==='B'&&units.some(o=>o.alive&&o.side===tr.side&&o.t==='L')))continue;const sd=tr.side,R=tr.t==='L'?SUP.RAD:4;
-  for(const u of units){if(!u.alive||u.side!==sd||u.under||!AMMO[u.t]||SUP.stock[sd]<=0||u.rsF===clock)continue;if(Math.hypot(u.x-tr.x,u.z-tr.z)>R)continue;const d=ammoGive(u,Math.min(SUP.stock[sd],dt/15));if(d>0){SUP.stock[sd]-=d;u.rsT=clock;u.rsF=clock;if(sd===0&&u.call&&clock-(u.rsM||-99)>60){u.rsM=clock;radio(u,u.call+', resupplying at '+(tr.t==='L'?'Packhorse':'Zero')+', out.',{v:1})}}}}
+  for(const u of units){if(!u.alive||u.side!==sd||u.under||!AMMO[u.t]||SUP.stock[sd]<=0)continue;if(Math.hypot(u.x-tr.x,u.z-tr.z)>R)continue;SUP.stock[sd]-=topUp(u,()=>SUP.stock[sd],sd,tr.t==='L'?'Packhorse':'Zero')}}
+ for(let k=PALLETS.length-1;k>=0;k--){const p=PALLETS[k];for(const u of units){if(p.stock<=0)break;if(!u.alive||u.side!==p.side||u.under||!AMMO[u.t])continue;if(Math.hypot(u.x-p.x,u.z-p.z)>2)continue;p.stock-=topUp(u,()=>p.stock,p.side,'the pallet')}
+  if(p.stock<=.02){scene.remove(p.mesh);PALLETS.splice(k,1)}}
  for(const tr of units){if(tr.t!=='L'||tr.side!==0)continue;if(!tr.zone){const g=new THREE.RingGeometry(SUP.RAD-.12,SUP.RAD,64);g.rotateX(-Math.PI/2);tr.zone=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x3dff3d,transparent:true,opacity:.35,depthWrite:false}));scene.add(tr.zone)}
   tr.zone.visible=tr.alive&&!tr.moving;if(tr.zone.visible)tr.zone.position.set(tr.x,hAt(tr.x,tr.z)+.06,tr.z)}
- // Q: quadruped robots the truck sends out on its own to units beyond 50 m; each carries one load, hands it over, walks back and goes back aboard
- for(const tr of units){if(tr.t!=='L')continue;tr.qs=(tr.qs||[]).filter(q=>{if(q.gone)return false;if(!q.alive){tr.qcd=60;return false}return true});tr.qcd=Math.max(0,(tr.qcd||0)-dt);
-  if(!tr.alive||tr.moving||tr.qs.length>=3||tr.qcd>0||SUP.stock[tr.side]<.2)continue;const busy=new Set(tr.qs.map(q=>q.tgt));let best=null,bs=-1e9;
-  for(const u of units){if(!u.alive||u.side!==tr.side||u.under||!AMMO[u.t]||busy.has(u))continue;const n=ammoNeed(u),d=Math.hypot(u.x-tr.x,u.z-tr.z);if(!(u.req||n>=.4)||d<=SUP.RAD)continue;const sc=n*3+(n>=.99?2:0)+(u.req?3-Math.min(2,(clock-u.req)/-60):0)-d/40;if(sc>bs){bs=sc;best=u}}
-  if(!best)continue;const q=new Unit('M',tr.side,tr.x+.5,tr.z+.5);q.yaw=tr.yaw;q.cargo=Math.min(1,SUP.stock[tr.side]);SUP.stock[tr.side]-=q.cargo;q.tgt=best;q.truck=tr;units.push(q);tr.qs.push(q);tr.qcd=2;
-  if(tr.side===0)radio(tr,'Packhorse, Q on the way to '+(best.call||best.T.n)+', out.',{v:1})}
+ // Q: the truck sends a robot carrying a pallet (2 loads) to any unit beyond 80 m that asks; it drops the pallet beside the unit and walks back
+ for(const tr of units){if(tr.t!=='L')continue;tr.qs=(tr.qs||[]).filter(q=>{if(q.gone)return false;if(!q.alive){tr.qcd=45;return false}return true});tr.qcd=Math.max(0,(tr.qcd||0)-dt);
+  if(!tr.alive||tr.moving||tr.qs.length>=3||tr.qcd>0||SUP.stock[tr.side]<.5)continue;const busy=new Set(tr.qs.map(q=>q.tgt));let best=null,bs=-1e9;
+  for(const u of units){if(!u.alive||u.side!==tr.side||u.under||!AMMO[u.t]||busy.has(u))continue;const n=ammoNeed(u),d=Math.hypot(u.x-tr.x,u.z-tr.z);if(!(u.req||n>=.4)||d<=SUP.RAD)continue;if(PALLETS.some(p=>p.side===u.side&&p.stock>.3&&Math.hypot(p.x-u.x,p.z-u.z)<=2))continue;const sc=n*3+(n>=.99?2:0)+(u.req?3+Math.min(2,(clock-u.req)/60):0)-d/40;if(sc>bs){bs=sc;best=u}}
+  if(!best)continue;const q=new Unit('M',tr.side,tr.x+.5,tr.z+.5);q.yaw=tr.yaw;q.cargo=Math.min(2,SUP.stock[tr.side]);SUP.stock[tr.side]-=q.cargo;q.tgt=best;q.truck=tr;units.push(q);tr.qs.push(q);tr.qcd=1;
+  q.pal=palletMesh(tr.side);q.pal.scale.setScalar(1.3);q.pal.position.set(0,.78,0);q.mesh.add(q.pal);
+  if(tr.side===0)radio(tr,'Packhorse, Q with a pallet on the way to '+(best.call||best.T.n)+', out.',{v:1})}
  for(const r of units){if(!r.alive||r.t!=='M'||r.gone)continue;const sd=r.side,tr=r.truck&&r.truck.alive?r.truck:units.find(o=>o.alive&&o.side===sd&&o.t==='L');
-  if(r.cargo>.05&&!(r.tgt&&r.tgt.alive&&ammoNeed(r.tgt)>.05&&!r.tgt.under)){r.tgt=null;let b=null,bd=1e9;for(const u of units){if(!u.alive||u.side!==sd||u.under||!AMMO[u.t]||ammoNeed(u)<.25)continue;if(tr&&Math.hypot(u.x-tr.x,u.z-tr.z)<=SUP.RAD)continue;const d=Math.hypot(u.x-r.x,u.z-r.z);if(d<bd&&d<25){bd=d;b=u}}r.tgt=b}
-  if(r.cargo>.05&&r.tgt){const t=r.tgt,d=Math.hypot(t.x-r.x,t.z-r.z);if(d>1){if(!r.dest||clock-(r.mt||0)>3){moveTo(r,t.x,t.z);r.mt=clock}continue}
-   const g=ammoGive(t,Math.min(r.cargo,dt/SUP.GIVE));r.cargo-=g;if(ammoNeed(t)<.05&&sd===0&&t.call)radio(t,t.call+', resupplied, out.',{v:1});continue}
+  if(r.cargo>.05){const t=r.tgt&&r.tgt.alive&&!r.tgt.under?r.tgt:null;const gx=t?t.x:r.dx0,gz=t?t.z:r.dz0;if(t){r.dx0=t.x;r.dz0=t.z}
+   if(gx!=null){const d=Math.hypot(gx-r.x,gz-r.z);if(d>1.2){if(!r.dest||clock-(r.mt||0)>3){moveTo(r,gx,gz);r.mt=clock}continue}}
+   const p=dropPallet(sd,r.x,r.z,r.cargo);r.cargo=0;if(r.pal){r.mesh.remove(r.pal);r.pal=null}if(t)p.stock-=topUp(t,()=>p.stock,sd,'the pallet');continue}
   if(!tr){continue}const d=Math.hypot(tr.x-r.x,tr.z-r.z);if(d>1.2){if(!r.dest||clock-(r.mt||0)>4){moveTo(r,tr.x+.5,tr.z+.5);r.mt=clock}continue}
-  SUP.stock[sd]+=Math.max(0,r.cargo);r.cargo=0;r.alive=false;r.gone=true;scene.remove(r.mesh,r.drop,r.icon.sp);if(r.link)scene.remove(r.link);if(r.ub)for(const m of r.ub)scene.remove(m);sel.delete(r);vis[0].delete(r);vis[1].delete(r)}}
+  r.alive=false;r.gone=true;scene.remove(r.mesh,r.drop,r.icon.sp);if(r.link)scene.remove(r.link);if(r.ub)for(const m of r.ub)scene.remove(m);sel.delete(r);vis[0].delete(r);vis[1].delete(r)}}
 function ammoTxt(u){const L=AMMO[u.t];if(!L)return null;const f=(v,e)=>e[0]==='s'?Math.round(100*v/e[1])+'%':Math.ceil(v)+'/'+e[1];return f(u.amo,L[0])+(L[1]?' · '+f(u.am2,L[1])+' '+L[1][3]:'')}
 for(const k in T)T[k].speed=+(T[k].speed*.35*.7).toFixed(3);
 const RCD=[90,45,15],RTN=['Low','Normal','High'],DRR=150,JAM=40,LIS=70,AIRH=6,DMG=1/12.5,TS=.9,TMAX=45,SIGR=20,INF='ICSGEUN';
@@ -701,7 +734,7 @@ for(const o of beacons)scene.remove(o.m);beacons.length=0;
 for(const b of base)for(let k=0;k<3;k++)for(const lvl of[0,1]){const m=new THREE.Mesh(new THREE.RingGeometry(.965,1,64),new THREE.MeshBasicMaterial({color:COL[b.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);beacons.push({m,b,ph:k/3,lvl})}}
 setupUnits();
 function homeCam(){povOff();const b=base[0],L=Math.hypot(b.x,b.z)||1,ux=-b.x/L,uz=-b.z/L;tgt.set(b.x+ux*16,hAt(b.x+ux*16,b.z+uz*16),b.z+uz*16);dist=48;pitch=.62;yaw=Math.atan2(b.x,b.z);camGoal=null}
-function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}units.length=0;uid=0;sel.clear();SUP.stock=[12,12];vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
+function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}units.length=0;uid=0;sel.clear();SUP.stock=[12,12];for(const p of PALLETS)scene.remove(p.mesh);PALLETS.length=0;vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
 const UBG=new THREE.RingGeometry(.94,1,40);
 function unitBeacons(t){for(const u of units){if(u.t==='B'||u.T.drone)continue;
   if(!u.ub){if(!u.alive)continue;u.ub=[0,1].map(k=>{const m=new THREE.Mesh(UBG,new THREE.MeshBasicMaterial({color:COL[u.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);return m})}
