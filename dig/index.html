@@ -1000,14 +1000,14 @@ const RECIPES={
   for(let k=0;k<Math.round(22*s);k++){const t=.12+Math.random()*Math.random()*1.4*s;add(a,lp2(hp1(nEnv(.03,.004),2000),6000),.03+.08*Math.random(),t)}
   echoes(a,6,.15,1.2+.4*s,.38,600,.3);add(a,lp2(nEnv(L-.1,.8+.8*s,'brown',.05,t=>1+.4*Math.sin(t*(3+s)+s)),350),.4,.05);return norm(a)},
  whistle(){const a=bArr(1.3),R=AC.sampleRate,n=nEnv(1.3,99,'pink');let y=0,h=0;for(let i=0;i<a.length;i++){const t=i/R,fc=3000*Math.pow(900/3000,t/1.3),k=1-Math.exp(-2*Math.PI*fc/R);y+=k*(n[i]-y);h+=.02*(y-h);a[i]=(y-h)*Math.pow(t/1.3,2)}return norm(a,.8)},
- dig(){const R=AC.sampleRate,a=bArr(.7),k=.85+Math.random()*.3;
-  const bite=lp2(hp1(nEnv(.06,.012,'white',.0008),600*k),2200*k);add(a,bite,.5);
-  const thud=lp2(nEnv(.09,.025,'brown',.002),220*k);add(a,thud,.9);
-  const gr=bArr(.32),n=gr.length;for(let g=0;g<70;g++){const o=Math.floor(Math.pow(Math.random(),1.6)*n*.9),L=Math.floor(R*(.0015+Math.random()*.004)),amp=(.2+Math.random()*.8)*(1-o/n);for(let q=0;q<L&&o+q<n;q++)gr[o+q]+=(Math.random()*2-1)*amp*Math.exp(-q/(L*.3))}
-  add(a,lp2(lp2(hp1(gr,300),1500*k),1800*k),.6,.03);
-  const slide=lp2(hp1(nEnv(.25,.07,'pink',.015),250),1100*k);add(a,slide,.35,.05);
-  const drop=lp2(nEnv(.12,.035,'brown',.004),160);add(a,drop,.6,.38+Math.random()*.08);
-  return norm(lp2(a,2800),.75)},
+ dig(){// spade into soil (soft crunch), swing, then the dirt landing: a spray of grains and a soft clod, no hard bang
+  const R=AC.sampleRate,a=bArr(1.0),k=.85+Math.random()*.3,grains=(sec,cnt,sh,dec)=>{const g=bArr(sec),n=g.length;for(let c=0;c<cnt;c++){const o=Math.floor(Math.pow(Math.random(),sh)*n*.95),L=Math.floor(R*(.0008+Math.random()*.003)),amp=(.15+Math.random()*.85)*Math.exp(-o/(n*dec));for(let q=0;q<L&&o+q<n;q++)g[o+q]+=(Math.random()*2-1)*amp*Math.exp(-q/(L*.35))}return g};
+  add(a,lp2(lp2(hp1(grains(.16,110,1.3,.5),450),1800*k),2200*k),.28,0);
+  add(a,lp2(nEnv(.14,.05,'brown',.012),170*k),.3,.01);
+  add(a,lp2(hp1(nEnv(.2,.09,'pink',.08),600),1500*k),.18,.27);
+  add(a,lp2(lp2(hp1(grains(.55,260,.75,.4),300),3000*k),3400*k),.75,.42+Math.random()*.05);
+  add(a,lp2(nEnv(.1,.035,'brown',.006),140),.3,.45);
+  return norm(a,.6)},
  beacon(){const R=AC.sampleRate,a=bArr(.42),seq=[[0,1180],[.07,1580],[.14,1180],[.26,1580]];for(const[t0,f]of seq){const o=Math.floor(t0*R),n=Math.floor(.055*R);for(let i=0;i<n&&o+i<a.length;i++){const e=Math.min(1,i/(.004*R),(n-i)/(.008*R));a[o+i]+=Math.sin(2*Math.PI*f*i/R)*e*.5}}add(a,lp2(hp1(nEnv(.42,.3),600),2400),.04);return norm(a,.5)},
  squelch(){const a=bArr(.25);nwave(a,0,.0006,.4);add(a,lp2(hp1(nEnv(.25,.07),400),3000),.6);return norm(a,.7)},
  squelchOut(){const a=bArr(.35);add(a,lp2(hp1(nEnv(.35,.12,'white',.01),400),3000),.6);nwave(a,.3,.0006,.4);return norm(a,.7)},
@@ -1018,7 +1018,7 @@ const RECIPES={
 const VARIANTS={rifle:['rifle'],cannon:['cannon'],at:['at'],arty:['arty'],mortar:['mortar'],boomSmall:['boom',.45],boomMed:['boom',.75],boomBig:['boom',1.1],boomHuge:['boom',1.7],whistle:['whistle'],dig:['dig'],squelchIn:['squelch'],squelchOut:['squelchOut'],ui:['click'],ack:['squelch'],beacon:['beacon'],static:['static'],pop:['crash'],sonar:['sonar']};
 function getBuf(k){if(SB[k])return SB[k][Math.floor(Math.random()*SB[k].length)];const[f,arg]=VARIANTS[k];SB[k]=[0,1,2].map(()=>{const d=RECIPES[f](arg),b=AC.createBuffer(1,d.length,AC.sampleRate);b.copyToChannel?b.copyToChannel(d,0):b.getChannelData(0).set(d);return b});return SB[k][0]}
 function prewarm(){const ks=Object.keys(VARIANTS);let i=0;const step=()=>{if(i<ks.length){try{getBuf(ks[i++])}catch(e){}setTimeout(step,30)}};step()}
-const RVOL={rifle:.55,cannon:1,at:.8,arty:1.1,mortar:.7,boomSmall:.6,boomMed:.85,boomBig:1.05,boomHuge:1.3,whistle:.22,dig:.3,squelchIn:.12,squelchOut:.12,ui:.15,ack:.12,beacon:.08,static:.2,pop:.4,sonar:.16};
+const RVOL={rifle:.55,cannon:1,at:.8,arty:1.1,mortar:.7,boomSmall:.6,boomMed:.85,boomBig:1.05,boomHuge:1.3,whistle:.22,dig:.12,squelchIn:.12,squelchOut:.12,ui:.15,ack:.12,beacon:.08,static:.2,pop:.4,sonar:.16};
 const RREV={rifle:.6,cannon:.8,at:.6,arty:.9,mortar:.6,boomSmall:.6,boomMed:.8,boomBig:.9,boomHuge:1,whistle:.15,dig:.1,squelchIn:0,squelchOut:0,ui:0,ack:0,beacon:0,static:0,pop:.3,sonar:.5};
 const SGRP={"rifle_n":["rifle_n1","rifle_n2"],"rifle_f":["rifle_f1","rifle_f2"],"carb_n":["carb_n1","carb_n2"],"carb_f":["carb_f1","carb_f2"],"smg_n":["smg_n1","smg_n2"],"smg_f":["smg_f1","smg_f2","smg_f3"],"mg_n":["mg_n1","mg_n2"],"mg_f":["mg_f1","mg_f2","mg_f3"],"heavy_n":["heavy_n1","heavy_n2"]},SAMP={};
 function loadSamples(){for(const[g,l]of Object.entries(SGRP))for(const n of l)fetch('sfx/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(buf=>{(SAMP[g]=SAMP[g]||[]).push(buf)}).catch(()=>{})}
@@ -1039,7 +1039,7 @@ function sfx(k,x,z,u){if(!AC||!sndOn)return;const m=SND[KCAT[k]];if(m==='off')re
   case'boomSmall':nz(x,z,{dur:.35,f:1200,f2:250,vol:.55});break;
   case'boomHuge':nz(x,z,{dur:2,f:260,f2:50,vol:1.4,atk:.01});tn(x,z,{dur:1.2,f:45,f2:25,vol:.9});break;
   case'whistle':tn(x,z,{dur:.7,f:1700,f2:650,vol:.08,atk:.15});break;
-  case'dig':nz(x,z,{dur:.22,f:350,q:2,type:'bandpass',vol:.22,atk:.03,rate:.6});break;
+  case'dig':nz(x,z,{dur:.4,f:2200,f2:900,q:.8,type:'bandpass',vol:.07,atk:.05});break;
   case'beacon':tn(x,z,{dur:.06,f:1250,vol:.05});tn(x,z,{dur:.06,f:1250,vol:.04,delay:.12});break;
   case'ui':tn(null,null,{dur:.04,f:900,type:'square',vol:.04});break;
   case'ack':tn(null,null,{dur:.05,f:700,type:'square',vol:.04});tn(null,null,{dur:.06,f:1050,type:'square',vol:.04,delay:.06});break;
