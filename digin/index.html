@@ -603,11 +603,46 @@ function model(t,c){const g=new THREE.Group(),m=mat(c);g.userData.mat=m;g.userDa
   cy(g,m,.3,.18,-.35,2.42,-.25,0,0,10);bx(g,m,.55,.38,.5,-.35,2.7,-.25);bx(g,m,.3,.3,.3,-.05,2.72,-.25);cy(g,m,.04,1.1,-.45,2.78,.35,Math.PI/2);
   cy(g,m,.07,2.4,.75,3.5,-1.95);cy(g,m,.025,1.5,-.85,3.05,-1.95);bx(g,m,.45,.06,.45,.75,4.4,-1.95);
   const tip=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),m);tip.position.set(.75,4.85,-1.95);g.add(tip);g.userData.tip=new THREE.Vector3(.75,4.85,-1.95)}
- else if(t==='L'){const dk=new THREE.MeshBasicMaterial({color:0x021002});bx(g,m,1.2,.5,1.3,0,.75,1.45);bx(g,dk,1.05,.25,.04,0,1.05,2.11);bx(g,m,1.3,.18,4.2,0,.45,0);bx(g,m,1.35,.95,2.6,0,1.05,-.65);bx(g,dk,1.36,.05,2.62,0,1.2,-.65);bx(g,dk,1.36,.05,2.62,0,.8,-.65);
-  for(const z of[1.35,-.45,-1.35])for(const x of[-.62,.62])cy(g,dk,.3,.24,x,.3,z,0,Math.PI/2,12)}
- else if(t==='M'){const dk=new THREE.MeshBasicMaterial({color:0x021002});bx(g,m,.5,.22,1.0,0,.62,0);bx(g,m,.42,.2,.45,0,.83,-.1);bx(g,dk,.2,.1,.12,0,.66,.52);
-  g.userData.legs=[];for(const[x,z]of[[-.27,.38],[.27,.38],[-.27,-.38],[.27,-.38]]){const L=new THREE.Group();L.position.set(x,.6,z);const up=new THREE.Mesh(new THREE.BoxGeometry(.08,.32,.08),m);up.position.y=-.14;up.rotation.x=.35;L.add(up);const lo=new THREE.Mesh(new THREE.BoxGeometry(.06,.34,.06),dk);lo.position.set(0,-.42,-.05);lo.rotation.x=-.4;L.add(lo);g.add(L);g.userData.legs.push(L)}}
- if('AHRLM'.includes(t))g.scale.setScalar(t==='A'?.17:t==='R'?.2:t==='L'?.19:t==='M'?.13:.24);
+ else if(t==='L'){const dk=new THREE.MeshBasicMaterial({color:0x021002}),m2=mat(new THREE.Color(c).multiplyScalar(.72).getHex()),gl=new THREE.MeshBasicMaterial({color:0x0a2a0a});
+  // 6x6 cargo truck: bonneted cab, flat bed with canvas cover, three axles
+  bx(g,dk,.9,.16,4.1,0,.56,0);bx(g,m,1.34,.14,.14,0,.62,2.08);for(const x of[-.5,.5])bx(g,gl,.18,.1,.03,x,.84,2.07);
+  bx(g,m,1.12,.42,.62,0,.9,1.72);bx(g,dk,.9,.3,.03,0,.92,2.04);bx(g,m2,1.14,.04,.64,0,1.12,1.72);
+  bx(g,m,1.3,.86,.86,0,1.24,1.02);bx(g,gl,1.12,.34,.03,0,1.44,1.455,-.12);for(const x of[-.651,.651])bx(g,gl,.03,.3,.5,x,1.44,1.05);bx(g,m2,1.32,.06,.9,0,1.69,1.02);
+  for(const x of[-.74,.74]){bx(g,dk,.03,.22,.12,x,1.42,1.42);bx(g,dk,.12,.03,.03,x*.93,1.42,1.42)}
+  cy(g,m2,.05,.9,.6,1.45,.52);cy(g,dk,.27,.2,.42,1.05,.5,0,Math.PI/2,12);
+  bx(g,m2,1.36,.1,2.55,0,.78,-.78);for(const x of[-.66,.66])bx(g,m,.05,.32,2.55,x,.98,-.78);bx(g,m,1.36,.32,.05,0,.98,-2.04);
+  {const cv=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,2.5,12,1,false,Math.PI/2,Math.PI),m2);cv.rotation.x=Math.PI/2;cv.position.set(0,1.14,-.78);g.add(cv);
+   for(const z of[-1.9,-1.2,-.4,.4]){const rb=new THREE.Mesh(new THREE.CylinderGeometry(.695,.695,.05,12,1,true,Math.PI/2,Math.PI),dk);rb.rotation.x=Math.PI/2;rb.position.set(0,1.14,z+.02);g.add(rb)}
+   bx(g,m2,1.35,.62,.04,0,1.14,.47)}
+  for(const z of[1.45,-.42,-1.25])for(const x of[-.6,.6]){cy(g,dk,.33,.26,x,.33,z,0,Math.PI/2,14);cy(g,m,.15,.28,x,.33,z,0,Math.PI/2,8)}
+  for(const x of[-.6,.6])bx(g,m,.3,.04,.62,x,.68,1.45);for(const x of[-.6,.6])bx(g,dk,.3,.3,.03,x,.42,-1.66);
+  cy(g,dk,.012,1.2,-.55,2.25,.75);
+  // detail: fenders, split windshield, grille slats, brush guards, steps, doors, fuel tanks, toolbox, jerrycans, roof hatch and MG, tailgate, tow hooks, hubs
+  for(const x of[-.6,.6]){bx(g,m2,.34,.05,.7,x,.7,1.45);bx(g,m2,.34,.2,.05,x,.6,1.1,.5);bx(g,m2,.34,.05,1.25,x,.72,-.84)}
+  bx(g,m,.04,.36,.04,0,1.44,1.47,-.12);for(let k=-2;k<=2;k++)bx(g,m2,.9,.025,.04,0,.92+k*.055,2.06);
+  for(const x of[-.5,.5]){bx(g,dk,.03,.2,.03,x-.1,.88,2.12);bx(g,dk,.03,.2,.03,x+.1,.88,2.12);bx(g,dk,.24,.03,.03,x,.98,2.12)}
+  for(const x of[-.66,.66]){bx(g,dk,.12,.03,.25,x*1.06,.55,1.0);bx(g,dk,.12,.03,.25,x*1.06,.78,1.0);bx(g,dk,.02,.56,.02,x*1.002,1.2,.66);bx(g,dk,.02,.03,.08,x*1.004,1.22,.75)}
+  bx(g,gl,.5,.22,.03,0,1.44,.585);
+  for(const x of[-.55,.55]){cy(g,m2,.14,.62,x,.6,.42,Math.PI/2,0,10);bx(g,dk,.03,.29,.03,x,.6,.25);bx(g,dk,.03,.29,.03,x,.6,.6)}
+  bx(g,m2,.28,.24,.42,-.52,.58,-1.62);
+  for(const x of[-.36,-.18,0,.18,.36]){bx(g,m,.14,.28,.2,x,1.0,.47);bx(g,dk,.05,.03,.03,x,1.16,.47)}
+  cy(g,m2,.2,.06,.3,1.74,1.02,0,0,12);cy(g,dk,.012,.5,.3,1.9,1.22,Math.PI/2.3,0,6);bx(g,dk,.07,.07,.14,.3,1.84,1.02);
+  bx(g,m,1.36,.04,.05,0,1.06,-2.07);bx(g,m,1.36,.04,.05,0,.9,-2.07);for(const x of[-.5,.5]){bx(g,dk,.2,.08,.05,x,.82,-2.08);bx(g,dk,.08,.1,.1,x,.52,-2.06)}
+  for(const x of[-.45,.45])bx(g,dk,.08,.1,.12,x,.55,2.16);
+  for(const z of[1.45,-.42,-1.25])for(const x of[-.735,.735]){cy(g,dk,.1,.02,x,.33,z,0,Math.PI/2,6);for(let k=0;k<6;k++){const a=k*Math.PI/3;bx(g,m2,.02,.025,.025,x*1.015,.33+Math.sin(a)*.07,z+Math.cos(a)*.07)}}}
+ else if(t==='M'){const dk=new THREE.MeshBasicMaterial({color:0x021002}),m2=mat(new THREE.Color(c).multiplyScalar(.7).getHex()),gl=new THREE.MeshBasicMaterial({color:0x0a3a0a});
+  // four-legged ground robot carrying two ammo cans
+  bx(g,m,.4,.18,.82,0,.66,0);bx(g,m,.34,.14,.14,0,.64,.47,-.35);bx(g,m,.34,.14,.12,0,.64,-.46,.35);bx(g,dk,.36,.05,.7,0,.56,0);
+  bx(g,m2,.26,.1,.1,0,.68,.55);for(const x of[-.07,.07])bx(g,gl,.05,.05,.02,x,.69,.605);
+  bx(g,dk,.44,.03,.56,0,.765,-.02);for(const x of[-.11,.11]){bx(g,m2,.16,.16,.46,x,.86,-.02);bx(g,dk,.1,.03,.06,x,.955,-.02)}
+  cy(g,dk,.008,.35,.14,.93,-.38);
+  g.userData.legs=[];for(const[x,z]of[[-.25,.33],[.25,.33],[-.25,-.33],[.25,-.33]]){cy(g,m2,.065,.1,x,.62,z,0,Math.PI/2,10);
+   const L=new THREE.Group();L.position.set(x*1.12,.62,z);
+   const up=new THREE.Mesh(new THREE.BoxGeometry(.075,.3,.09),m);up.position.set(0,-.12,.05);up.rotation.x=-.4;L.add(up);
+   const kn=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),dk);kn.position.set(0,-.26,.11);L.add(kn);
+   const lo=new THREE.Mesh(new THREE.BoxGeometry(.05,.33,.05),dk);lo.position.set(0,-.42,.03);lo.rotation.x=.45;L.add(lo);
+   const ft=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),m2);ft.position.set(0,-.58,-.04);L.add(ft);g.add(L);g.userData.legs.push(L)}}
+ if('AHRLM'.includes(t))g.scale.setScalar(t==='A'?.17:t==='R'?.2:t==='L'?.19:t==='M'?.16:.24);
  return g}
 
 const ICONPX=128;
@@ -883,7 +918,7 @@ function rosterStep(){const own=units.filter(u=>u.side===0&&u.alive&&!u.T.drone)
  {const pp=document.createElement('button');pp.id='bPP';pp.textContent=paused?'▶':'⏸';pp.title=paused?'Resume (Space)':'Pause (Space)';pp.setAttribute('aria-label','Pause or resume');pp.onclick=e=>{e.stopPropagation();togglePause()};pp.disabled=MP;R.appendChild(pp);const rs=document.createElement('button');rs.id='bRS';rs.textContent='⟲';rs.title='Restart: back to the menu';rs.setAttribute('aria-label','Restart the match');rs.onclick=e=>{e.stopPropagation();if(over||confirm('Restart? This match will be lost.'))location.reload()};R.appendChild(rs)}}
 function addLoss(t){const L=$('losses'),e=document.createElement('span');e.textContent=t.t==='B'?'CP':t.t==='S'?'AT':t.t==='C'?'ST':t.t==='E'?'SP':t.t==='N'?'SN':t.t;e.title=(t.call?t.call+', ':'')+t.T.n+' destroyed at '+$('tm').textContent;L.appendChild(e);L.hidden=false}
 function hurt(t,d,net,src){if(!t.alive)return;t.lastHit=clock;if(t.shelter||t.cpDug)d*=.03;if(t.bLvl&&inBldg(t.x,t.z))d*=BLVL[Math.min(3,t.bLvl)];if(!MP&&t.side===0)d*=DSET[DIFF].dm;if(GST&&!net){t.hitT=.14;return}t.dur-=d;t.hitT=.14;if(t.side===0&&t.call&&t.dur>0&&clock-(t.hrep??-99)>20){t.hrep=clock;radio(t,'Zero, '+t.call+', taking fire, over.')}if(t.dur<=0&&t.alive){if(t.side===0&&t.call&&t.t!=='B')radio(base[0],'All stations, Zero, lost contact with '+t.call+', out.',{v:2});if(t.t==='Q'&&t.side===0)radio(t,'Zero, Raven, lost the bird, over.')}if(t.dur<=0&&t.side===0&&!t.T.air)addLoss(t);if(t.dur<=0){if(t.t==='Q'&&t.parent){t.parent.reconDrone=null;t.parent.reconSpares--;t.parent.reconCd=RCD[t.parent.rtempo??1]}t.alive=false;t.dur=0;scene.remove(t.mesh,t.drop,t.icon.sp);if(t.link)scene.remove(t.link);aiFix.delete(t);blast(t.x,t.z);if(!t.T.drone)sfx(t.T.veh?'boomBig':'boomMed',t.x,t.z);removeGhost(t);vis[0].delete(t);vis[1].delete(t);for(const u of sel)if(u===t)sel.delete(u);if(t.t==='B')endGame(t.side===1)}}
-const MR=200,MMIN=8,MEFF=100,FOOT={A:[.46,.3],B:[.47,.27],R:[.3,.2],H:[.3,.22]};
+const MR=200,MMIN=8,MEFF=100,FOOT={A:[.46,.3],B:[.47,.27],R:[.3,.2],H:[.3,.22],L:[.36,.13],M:[.07,.04]};
 function aimOK(u,x,z,need){u.aimAt=[x,z];let d=Math.atan2(x-u.x,z-u.z)-u.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));return!need||Math.abs(d)<.2}
 function rnd(u,p){if(p===u.forceP&&u.side===0){if(!u.fm)radio(u,'Zero, '+u.call+', shot, over.');u.fm=1;return}if(p===u.forceP){u.fm=(u.fm||6)-1;if(u.fm<=0){u.forceP=null;u.fm=0;if(u.side===0)radio(u,u.call+', rounds complete, out.',{v:1})}}else if(!p.T)p.rds=(p.rds||0)+1}
 function rangeF(d,eff,max){return d<=eff?1:d>=max?.03:1-.97*(d-eff)/(max-eff)}
