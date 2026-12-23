@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Dig-in tactics alpha</title>
+<title>Dig</title>
 <meta name="claude:search" content="A playable alpha of a minimalist real-time tactics game on a 3D polygon-mesh terrain block, with a grey command grid floating above the ground. Green player units and orange enemy units fight under fog of war; infantry, armor, artillery, recon and skirmishers can dig into the terrain so only their top fifth shows above the surface. Neon green wireframe on black, in the style of minimalist wargames like Tactical Control.">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -98,8 +98,8 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div id="sndP" hidden><h3>Sounds</h3><label class="row"><span>Master volume</span><input type="range" id="vol" min="0" max="100"></label><label class="row"><span>Radio volume</span><input type="range" id="rvol" min="0" max="100"></label><div id="sndRows"></div><button id="sndClose">Close</button></div>
 <div id="panel"><h2 id="pn">No unit selected</h2><dl id="ps"></dl><div id="status"></div><div id="bar"><i id="barI"></i></div><div class="btns" id="mob" hidden style="margin-bottom:6px"><button id="bMor">Mortar M</button></div><div class="btns" id="rdb" hidden style="margin-bottom:6px"><button id="bRaid">Trench raid Z</button></div><div class="btns" id="aimb" hidden style="margin-bottom:6px"><button id="bAim">Fire mission A</button></div><div class="btns" id="opb" hidden style="margin-bottom:6px"><button id="bRec">Recon R</button><button id="bStr">Strike S</button><button id="bGrid">Grid G<small>target</small></button><button id="bTempo">Tempo Y</button></div><div class="btns" id="sapb" hidden style="margin-bottom:6px"><button id="bTun">Tunnel T</button><button id="bChg">Charge F</button><button id="bSurf">Surface U</button></div><div class="btns" id="modes" hidden style="margin-bottom:8px"><button id="m1">Listen 1</button><button id="m2">Jam 2</button><button id="m3">Spoof 3</button></div><div class="btns"><button id="bDig" disabled>Dig in D</button><button id="bStop" disabled>Stop X</button></div><div class="btns" id="trb" hidden><button id="bTr">Dugout B</button><button id="bDes">Deselect Esc</button></div><div class="btns" id="cmb" hidden><button id="bCam">Camo K</button><button id="bFace">Face O</button></div><div class="btns" id="ptb" hidden><button id="bPat">Patrol P</button></div><div class="btns" id="hfb" hidden><button id="bHold">Hold fire L</button></div><div class="btns" id="zmb" hidden><button id="bZoom">Zoom to unit C</button><button id="bHome">Home view H</button></div></div>
 <div id="rlog"><button id="bRlog">Radio –</button><div id="rlines"></div></div>
-<div id="tag">Alpha build: dig-in test<span id="pnm"></span></div>
-<div id="menu"><div class="mcol"><h1>Dig-in tactics</h1><p class="msub">Alpha build</p>
+<div id="tag">Dig · alpha<span id="pnm"></span></div>
+<div id="menu"><div class="mcol"><h1>Dig</h1><p class="msub">Alpha build</p>
 <div class="opt" role="group" aria-label="Map" style="grid-template-columns:66px 1fr 1fr"><span>Map</span><button data-map="vuhledar">Vuhledar</button><button data-map="maechan">Mae Chan</button><span></span><button data-map="cadillac">Cadillac</button><button data-map="normandy">Normandy</button></div>
 <div class="opt" role="group" aria-label="Computer opponent"><span>Computer</span><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
 <div class="opt" role="group" aria-label="Mission"><span>Mission</span><button data-m="neutral">Neutral</button><button data-m="offensive">Offensive</button><button data-m="defensive">Defensive</button></div>
