@@ -423,13 +423,14 @@ const AMMO={I:[['s',240,'Rifles and MG'],['n',12,'Mortar bombs','bombs']],C:[['s
 function ammoInit(u){const L=AMMO[u.t];u.amo=L?L[0][1]:0;u.am2=L&&L[1]?L[1][1]:0;u.amoW=0}
 function ammoOut(u,two){return AMMO[u.t]&&(two?u.am2<=0:u.amo<=0)}
 function ammoUse(u,n,two){const L=AMMO[u.t];if(!L)return;if(two)u.am2=Math.max(0,u.am2-n);else u.amo=Math.max(0,u.amo-n);
+ if(!u.req&&ammoNeed(u)>=.25){u.req=clock;if(u.side===0&&u.call&&!(u.amoW&16)){u.amoW|=16;radio(u,u.call+', ammo state three-quarters, request resupply, over.',{v:1})}}// reports and asks for resupply right away, not when empty
  if(u.side!==0||!u.call)return;const fr=two?u.am2/L[1][1]:u.amo/L[0][1],bit=two?2:1;
  if(fr<=0&&!(u.amoW&(bit*4))){u.amoW|=bit*4;radio(u,u.call+', Winchester on '+(two?L[1][2]:L[0][2]).toLowerCase()+', request resupply, over.',{v:2})}
  else if(fr<=.25&&fr>0&&!(u.amoW&bit)){u.amoW|=bit;radio(u,u.call+', ammo low, '+(two?L[1][2]:L[0][2]).toLowerCase()+' at quarter load, over.',{v:1})}}
 // Supply: the truck holds the stockpile and refills units within 50 m; the robot carries one load at a time to units out in the field
 const SUP={stock:[12,12],RAD:8,LOAD:5,GIVE:8};
 function ammoNeed(u){const L=AMMO[u.t];if(!L)return 0;let n=(L[0][1]-u.amo)/L[0][1];if(L[1])n=Math.max(n,(L[1][1]-u.am2)/L[1][1]);return n}
-function ammoGive(u,f){const L=AMMO[u.t];if(!L)return 0;const d=Math.min(f,ammoNeed(u));if(d<=0)return 0;u.amo=Math.min(L[0][1],u.amo+d*L[0][1]);if(L[1])u.am2=Math.min(L[1][1],u.am2+d*L[1][1]);if(ammoNeed(u)<.5)u.amoW=0;return d}
+function ammoGive(u,f){const L=AMMO[u.t];if(!L)return 0;const d=Math.min(f,ammoNeed(u));if(d<=0)return 0;u.amo=Math.min(L[0][1],u.amo+d*L[0][1]);if(L[1])u.am2=Math.min(L[1][1],u.am2+d*L[1][1]);if(ammoNeed(u)<.5)u.amoW&=16;if(ammoNeed(u)<.1){u.req=null;u.amoW=0}return d}
 function supplyStep(dt){// refill points: a parked truck (80 m), and the CP (40 m) while a truck is alive to stock it
  for(const tr of units){if(!tr.alive||!(tr.t==='L'&&!tr.moving||tr.t==='B'&&units.some(o=>o.alive&&o.side===tr.side&&o.t==='L')))continue;const sd=tr.side,R=tr.t==='L'?SUP.RAD:4;
   for(const u of units){if(!u.alive||u.side!==sd||u.under||!AMMO[u.t]||SUP.stock[sd]<=0||u.rsF===clock)continue;if(Math.hypot(u.x-tr.x,u.z-tr.z)>R)continue;const d=ammoGive(u,Math.min(SUP.stock[sd],dt/15));if(d>0){SUP.stock[sd]-=d;u.rsT=clock;u.rsF=clock;if(sd===0&&u.call&&clock-(u.rsM||-99)>60){u.rsM=clock;radio(u,u.call+', resupplying at '+(tr.t==='L'?'Packhorse':'Zero')+', out.',{v:1})}}}}
@@ -437,9 +438,9 @@ function supplyStep(dt){// refill points: a parked truck (80 m), and the CP (40 
   tr.zone.visible=tr.alive&&!tr.moving;if(tr.zone.visible)tr.zone.position.set(tr.x,hAt(tr.x,tr.z)+.06,tr.z)}
  // Q: quadruped robots the truck sends out on its own to units beyond 50 m; each carries one load, hands it over, walks back and goes back aboard
  for(const tr of units){if(tr.t!=='L')continue;tr.qs=(tr.qs||[]).filter(q=>{if(q.gone)return false;if(!q.alive){tr.qcd=60;return false}return true});tr.qcd=Math.max(0,(tr.qcd||0)-dt);
-  if(!tr.alive||tr.moving||tr.qs.length>=2||tr.qcd>0||SUP.stock[tr.side]<.2)continue;const busy=new Set(tr.qs.map(q=>q.tgt));let best=null,bs=-1e9;
-  for(const u of units){if(!u.alive||u.side!==tr.side||u.under||!AMMO[u.t]||busy.has(u))continue;const n=ammoNeed(u),d=Math.hypot(u.x-tr.x,u.z-tr.z);if(n<.4||d<=SUP.RAD)continue;const sc=n*3+(n>=.99?2:0)-d/40;if(sc>bs){bs=sc;best=u}}
-  if(!best)continue;const q=new Unit('M',tr.side,tr.x+.5,tr.z+.5);q.yaw=tr.yaw;q.cargo=Math.min(1,SUP.stock[tr.side]);SUP.stock[tr.side]-=q.cargo;q.tgt=best;q.truck=tr;units.push(q);tr.qs.push(q);tr.qcd=4;
+  if(!tr.alive||tr.moving||tr.qs.length>=3||tr.qcd>0||SUP.stock[tr.side]<.2)continue;const busy=new Set(tr.qs.map(q=>q.tgt));let best=null,bs=-1e9;
+  for(const u of units){if(!u.alive||u.side!==tr.side||u.under||!AMMO[u.t]||busy.has(u))continue;const n=ammoNeed(u),d=Math.hypot(u.x-tr.x,u.z-tr.z);if(!(u.req||n>=.4)||d<=SUP.RAD)continue;const sc=n*3+(n>=.99?2:0)+(u.req?3-Math.min(2,(clock-u.req)/-60):0)-d/40;if(sc>bs){bs=sc;best=u}}
+  if(!best)continue;const q=new Unit('M',tr.side,tr.x+.5,tr.z+.5);q.yaw=tr.yaw;q.cargo=Math.min(1,SUP.stock[tr.side]);SUP.stock[tr.side]-=q.cargo;q.tgt=best;q.truck=tr;units.push(q);tr.qs.push(q);tr.qcd=2;
   if(tr.side===0)radio(tr,'Packhorse, Q on the way to '+(best.call||best.T.n)+', out.',{v:1})}
  for(const r of units){if(!r.alive||r.t!=='M'||r.gone)continue;const sd=r.side,tr=r.truck&&r.truck.alive?r.truck:units.find(o=>o.alive&&o.side===sd&&o.t==='L');
   if(r.cargo>.05&&!(r.tgt&&r.tgt.alive&&ammoNeed(r.tgt)>.05&&!r.tgt.under)){r.tgt=null;let b=null,bd=1e9;for(const u of units){if(!u.alive||u.side!==sd||u.under||!AMMO[u.t]||ammoNeed(u)<.25)continue;if(tr&&Math.hypot(u.x-tr.x,u.z-tr.z)<=SUP.RAD)continue;const d=Math.hypot(u.x-r.x,u.z-r.z);if(d<bd&&d<25){bd=d;b=u}}r.tgt=b}
