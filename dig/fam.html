@@ -30,7 +30,7 @@ async function lc(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST);
  const cnt={};for(const v of out)cnt[v]=(cnt[v]||0)+1;return `LC N=${N} step=${ST} classes=${JSON.stringify(cnt)} uint8 gzip b64\n`+await gz(out)}
 async function osm(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST),[la0,lo0]=ll(-1,-1,ST,N),[la1,lo1]=ll(N,N,ST,N),bb=`${la1},${lo0},${la0},${lo1}`;
  const Q=`[out:json][timeout:120];(way["building"](${bb});way["highway"](${bb});way["natural"="water"](${bb});rel["natural"="water"](${bb});way["waterway"="riverbank"](${bb});way["natural"="wetland"](${bb});rel["natural"="wetland"](${bb});way["landuse"~"grass|meadow|farmland|residential|industrial|quarry"](${bb}););out geom;`;
- const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(Q)}),J=await r.json(),out=new Uint8Array(N*N);
+ let J=null;for(let t=0;t<6&&!J;t++){const ep=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'][t%3];try{o.textContent='asking '+ep+' (try '+(t+1)+')';const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(Q)});if(r.ok)J=await r.json()}catch(e){}if(!J)await new Promise(r=>setTimeout(r,4000))}if(!J)throw new Error('no OSM server answered');const out=new Uint8Array(N*N);
  const cell=(la,lo)=>[(lo-LON)*mPerLon/ST+(N-1)/2,(LAT-la)*mPerLat/ST+(N-1)/2];const put=(i,j,b)=>{if(i>=0&&j>=0&&i<N&&j<N)out[j*N+i]|=b};const ct={b:0,r:0,w:0,o:0};
  // even-odd fill of a set of rings (outer and inner) into bit b
  const fill=(rings,b)=>{let y0=1e9,y1=-1e9;for(const R of rings)for(const[x,y]of R){y0=Math.min(y0,y);y1=Math.max(y1,y)}y0=Math.max(0,Math.floor(y0));y1=Math.min(N-1,Math.ceil(y1));
