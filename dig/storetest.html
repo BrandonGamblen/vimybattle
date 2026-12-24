@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>store test</title></head><body><pre id="o">working…</pre><script>
+(async()=>{const U='https://dig-store.brandon-gamblen.workers.dev',g=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''),A='a'.repeat(32),B='b'.repeat(32),out=[];
+ const r1=await fetch(U+'/g/'+g+'/t/2,2');out.push('get empty '+r1.status);
+ const r2=await fetch(U+'/g/'+g+'/t/2,2',{method:'PUT',headers:{'X-Owner':A,'Content-Type':'application/json'},body:'{"v":1,"x":5}'});out.push('owner A save '+r2.status);
+ const r3=await fetch(U+'/g/'+g+'/t/2,2');out.push('get '+r3.status+' '+await r3.text());
+ const r4=await fetch(U+'/g/'+g+'/t/2,2',{method:'PUT',headers:{'X-Owner':B,'Content-Type':'application/json'},body:'{"v":1,"x":9}'});out.push('owner B save '+r4.status);
+ const r5=await fetch(U+'/g/'+g+'/all');out.push('all '+r5.status+' '+await r5.text());
+ document.getElementById('o').textContent=out.join('\n')})().catch(e=>document.getElementById('o').textContent='ERR '+e);
+</script></body></html>
