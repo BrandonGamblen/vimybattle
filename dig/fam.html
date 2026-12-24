@@ -37,5 +37,5 @@ async function osm(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST),[la0,l
   if(e.tags&&e.tags.building){nb++;let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const i0=Math.min(...xs),i1=Math.max(...xs),j0=Math.min(...ys),j1=Math.max(...ys);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)put(i,j,1)}
   else{nr++;const big=/motorway|trunk|primary|secondary|tertiary|residential|unclassified/.test(e.tags.highway);for(let k=1;k<pts.length;k++){const[a,b]=pts[k-1],[c,d]=pts[k],L=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)*2));for(let t=0;t<=L;t++){const x=Math.round(a+(c-a)*t/L),y=Math.round(b+(d-b)*t/L);put(x,y,big?2:4)}}}}
  return `OSM N=${N} step=${ST} buildings=${nb} roads=${nr} bit1=building bit2=road bit4=track uint8 gzip b64\n`+await gz(out)}
-({dem,lc,osm})[WHAT]().then(t=>{o.textContent=t+'\nEND'}).catch(e=>o.textContent='ERR '+e);
+({dem,lc,osm})[WHAT]().then(t=>{const[h,b]=t.split('\n');o.textContent=q.get('head')?h+' packed='+b.length:t+'\nEND'}).catch(e=>o.textContent='ERR '+e);
 </script></body></html>
