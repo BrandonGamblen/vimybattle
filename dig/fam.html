@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Area sampler</title>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script></head>
+<body><pre id="o">working…</pre>
+<script>
+// Samples a square area for a Dig map and prints it gzip-packed (base64).
+// ?lat=44.909&lon=-78.786&km=10&dem=30&lc=10&what=dem|lc|osm
+// dem: elevation from AWS Terrain Tiles (Terrarium, z15), half-metre steps, row deltas, Int16
+// lc:  ESA WorldCover 2021 class per cell (10 tree,20 shrub,30 grass,40 crop,50 built,60 bare,80 water,90 wetland)
+// osm: OpenStreetMap buildings (bit 1) and roads (bit 2) rasterised per cell
+const q=new URLSearchParams(location.search),LAT=+q.get('lat'),LON=+q.get('lon'),KM=+(q.get('km')||10),WHAT=q.get('what')||'dem';
+const mPerLat=111320,mPerLon=111320*Math.cos(LAT*Math.PI/180);
+// cell (i east, j south) centre -> lat/lon; i,j count from the north-west corner
+const ll=(i,j,st,n)=>[LAT+((n-1)/2-j)*st/mPerLat,LON+(i-(n-1)/2)*st/mPerLon];
+const o=document.getElementById('o');
+async function gz(u8){const s=new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'));const b=new Uint8Array(await new Response(s).arrayBuffer());let t='';for(let k=0;k<b.length;k+=8192)t+=String.fromCharCode.apply(null,b.subarray(k,k+8192));return btoa(t)}
+async function dem(){const ST=+(q.get('dem')||30),N=Math.round(KM*1000/ST)+1,Z=15,n2=2**Z,tx=lo=>(lo+180)/360*n2*256,ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n2*256;
+ const P=[];let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const[la,lo]=ll(i,j,ST,N),px=tx(lo),py=ty(la);P.push([px,py]);x0=Math.min(x0,px);x1=Math.max(x1,px);y0=Math.min(y0,py);y1=Math.max(y1,py)}
+ const a=Math.floor(x0/256),b=Math.floor((x1+1)/256),c=Math.floor(y0/256),d=Math.floor((y1+1)/256),W=(b-a+1)*256,H=(d-c+1)*256,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d',{willReadFrequently:true});
+ const jobs=[];for(let x=a;x<=b;x++)for(let y=c;y<=d;y++)jobs.push((async()=>{const im=new Image();im.crossOrigin='anonymous';im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x}/${y}.png`;await im.decode();g.drawImage(im,(x-a)*256,(y-c)*256)})());await Promise.all(jobs);
+ const D=g.getImageData(0,0,W,H).data,el=(x,y)=>{const k=(y*W+x)*4;return D[k]*256+D[k+1]+D[k+2]/256-32768};
+ const h=new Float32Array(N*N);let mn=1e9,mx=-1e9;P.forEach(([px,py],k)=>{const X=px-a*256-.5,Y=py-c*256-.5,i=Math.floor(X),j=Math.floor(Y),u=X-i,v=Y-j;const e=el(i,j)*(1-u)*(1-v)+el(i+1,j)*u*(1-v)+el(i,j+1)*(1-u)*v+el(i+1,j+1)*u*v;h[k]=e;mn=Math.min(mn,e);mx=Math.max(mx,e)});
+ const base=Math.floor(mn),q16=new Int16Array(N*N);for(let j=0;j<N;j++){let prev=0;for(let i=0;i<N;i++){const v=Math.round((h[j*N+i]-base)*2);q16[j*N+i]=v-prev;prev=v}}
+ return `DEM N=${N} step=${ST} base=${base} min=${mn.toFixed(1)} max=${mx.toFixed(1)} unit=0.5m rowdelta int16le gzip b64\n`+await gz(new Uint8Array(q16.buffer))}
+async function lc(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST);
+ const tiff=await GeoTIFF.fromUrl('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N42W081_Map.tif'),img=await tiff.getImage(),[ox,oy]=img.getOrigin(),[rx,ry]=img.getResolution();
+ const[la0,lo0]=ll(0,0,ST,N),[la1,lo1]=ll(N-1,N-1,ST,N),pad=.002,px0=Math.floor((lo0-pad-ox)/rx),px1=Math.ceil((lo1+pad-ox)/rx),py0=Math.floor((la0+pad-oy)/ry),py1=Math.ceil((la1-pad-oy)/ry);
+ const R=await img.readRasters({window:[px0,py0,px1,py1]}),A=R[0],w=px1-px0,out=new Uint8Array(N*N);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const[la,lo]=ll(i,j,ST,N),x=Math.floor((lo-ox)/rx)-px0,y=Math.floor((la-oy)/ry)-py0;out[j*N+i]=A[y*w+x]||0}
+ const cnt={};for(const v of out)cnt[v]=(cnt[v]||0)+1;return `LC N=${N} step=${ST} classes=${JSON.stringify(cnt)} uint8 gzip b64\n`+await gz(out)}
+async function osm(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST),[la0,lo0]=ll(-1,-1,ST,N),[la1,lo1]=ll(N,N,ST,N);
+ const Q=`[out:json][timeout:90];(way["building"](${la1},${lo0},${la0},${lo1});way["highway"](${la1},${lo0},${la0},${lo1}););out geom;`;
+ const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(Q)}),J=await r.json(),out=new Uint8Array(N*N);
+ const cell=(la,lo)=>[Math.round((lo-LON)*mPerLon/ST+(N-1)/2),Math.round((LAT-la)*mPerLat/ST+(N-1)/2)];let nb=0,nr=0;
+ const put=(i,j,b)=>{if(i>=0&&j>=0&&i<N&&j<N)out[j*N+i]|=b};
+ for(const e of J.elements){if(!e.geometry)continue;const pts=e.geometry.map(p=>cell(p.lat,p.lon));
+  if(e.tags&&e.tags.building){nb++;let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const i0=Math.min(...xs),i1=Math.max(...xs),j0=Math.min(...ys),j1=Math.max(...ys);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)put(i,j,1)}
+  else{nr++;const big=/motorway|trunk|primary|secondary|tertiary|residential|unclassified/.test(e.tags.highway);for(let k=1;k<pts.length;k++){const[a,b]=pts[k-1],[c,d]=pts[k],L=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)*2));for(let t=0;t<=L;t++){const x=Math.round(a+(c-a)*t/L),y=Math.round(b+(d-b)*t/L);put(x,y,big?2:4)}}}}
+ return `OSM N=${N} step=${ST} buildings=${nb} roads=${nr} bit1=building bit2=road bit4=track uint8 gzip b64\n`+await gz(out)}
+({dem,lc,osm})[WHAT]().then(t=>{o.textContent=t+'\nEND'}).catch(e=>o.textContent='ERR '+e);
+</script></body></html>
