@@ -18,6 +18,17 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #opb{display:grid!important;grid-template-columns:1fr 1fr;gap:5px}#opb[hidden]{display:none!important}
 #opb button{min-width:0;line-height:1.1;white-space:nowrap;padding:4px 2px}
 #opb small{display:block;font-size:11px;font-weight:600;opacity:.8;margin-top:2px}
+
+#menu #startRow{border:none;padding:0;background:none;display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-top:6px}
+#menu #startRow button{min-height:44px;padding:6px 8px;font-size:16px}
+#menu #mpBox{margin-top:14px;padding:12px 0 0;border:none;border-top:1px solid #1f5a1f}
+#menu .mprow{border:none;padding:0;background:none;display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:end;margin-bottom:6px}
+#menu #mpBox .fld{margin:0!important;gap:3px;font-size:12px}
+#menu #mpBox .fld input{font-size:14px;padding:5px 8px;min-height:34px}
+#menu .mpbtn{border:none;padding:0;background:none}
+#menu .mpbtn button[hidden]{display:none}#menu .mpbtn button{display:block;width:100%;min-height:34px;padding:4px 6px;font-size:14px}
+#menu #mpBox #mapSt,#menu #mpBox #nmHint{display:block;text-align:left;font-size:12px;margin:0 0 2px!important;min-height:0}#menu #mapSt:empty,#menu #nmHint:empty{display:none}
+#menu #mpSt{font-size:12px;margin:2px 0 0}
 </style>
 </head>
 <body>
@@ -107,13 +118,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div class="opt" role="group" aria-label="Map" style="grid-template-columns:66px 1fr 1fr"><span>Map</span><button data-map="vuhledar">Vuhledar</button><button data-map="maechan">Mae Chan</button><span></span><button data-map="cadillac">Cadillac</button><button data-map="normandy">Normandy</button></div>
 <div class="opt" role="group" aria-label="Computer opponent"><span>Computer</span><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
 <div class="opt" role="group" aria-label="Mission"><span>Mission</span><button data-m="neutral">Neutral</button><button data-m="offensive">Offensive</button><button data-m="defensive">Defensive</button></div>
-<p id="mDesc" class="mnote"></p>
+<p id="mDesc" class="mnote" hidden></p>
 <p class="touchonly mnote">Touch: tap to select or move, hold to add a unit. Drag to pan, pinch to zoom, twist two fingers to rotate, slide two fingers up or down to tilt.</p>
 <div id="startRow"><button id="bStart">Play the computer</button><button id="bTut">Tutorial</button></div>
-<div id="mpBox"><label class="fld">Your name (optional)<input id="mpName" maxlength="20" autocomplete="nickname"></label><span id="nmHint" role="status"></span>
-<label class="fld">Match code<input id="mpCode" maxlength="16" autocomplete="off" style="text-transform:uppercase"></label>
-<button id="bJoin" class="wide">Join match</button><button id="bHost" class="wide" hidden>Start match</button><p id="mpSt" role="status"></p>
-<label class="fld" style="margin-top:14px">Map password (optional)<input id="mapPw" type="password" maxlength="40" autocomplete="off"></label><span id="mapSt" role="status" class="mnote" style="margin:4px 0 0!important;text-align:left;min-height:18px;display:block"></span></div></div></div>
+<div id="mpBox"><div class="mprow"><label class="fld"><span>Your name</span><input id="mpName" maxlength="20" autocomplete="nickname" placeholder="Name"></label><label class="fld"><span>Game code</span><input id="mapPw" type="password" maxlength="40" autocomplete="off" placeholder="Group game"></label></div><span id="nmHint" role="status"></span><span id="mapSt" role="status" class="mnote"></span>
+<div class="mprow"><label class="fld"><span>Match code</span><input id="mpCode" maxlength="16" autocomplete="off" style="text-transform:uppercase" placeholder="PvP"></label><div class="mpbtn"><button id="bJoin" class="wide">Join match</button><button id="bHost" class="wide" hidden>Start match</button></div></div><p id="mpSt" role="status"></p></div></div></div>
 <div id="msg"><div><h1 id="msgT"></h1><button id="bAgain">Play again</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
