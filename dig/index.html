@@ -531,13 +531,13 @@ function famTick(dt){if((FAM.t-=dt)<=0){FAM.t=60;famSave('auto')}}
 // Match recorder: every match against the computer is sampled every 15 s (positions, health, dug-in state, ammo), with kills, player orders and the computer's plan stage.
 // Sent anonymously to dig-store every 2 minutes and at the end, so many matches can be analysed together. No names are stored.
 const REC={on:false};
-function recStart(){if(MP||BOB||TUT){REC.on=false;return}Object.assign(REC,{on:true,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),t0:Date.now(),T:0,up:120,u:{},smp:[],kill:[],ord:[],ph:[],last:'',res:null});recSample()}
+function recStart(){if(MP||BOB||TUT){REC.on=false;return}Object.assign(REC,{on:true,plan:'',lay:VU&&MISSION==='offensive'?TDL:'',flet:null,ld:null,id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),t0:Date.now(),T:0,up:120,u:{},smp:[],kill:[],ord:[],ph:[],last:'',res:null});recSample()}
 function recUnit(u){if(!REC.u[u.id])REC.u[u.id]=[u.t,u.side]}
-function recSample(){const S=[Math.round(clock)];for(const u of units){if(!u.alive||u.T.drone||u.hideB)continue;recUnit(u);const f=(u.ent?1:0)|(u.moving?2:0)|(u.under?4:0)|(u.camo?8:0)|(u.shelter?16:0)|(u.digging||u.trench||u.bunk?32:0)|(u.hold?64:0)|(u.dest?128:0);const L=typeof digLvl==='function'&&u.T.dig?digLvl(u):0;S.push([u.id,Math.round(u.x),Math.round(u.z),Math.round(100*u.dur/u.T.dur),f,L,AMMO[u.t]?Math.round(100*(1-ammoNeed(u))):-1])}REC.smp.push(S);if(AIA.ph!==REC.last){REC.last=AIA.ph;REC.ph.push([Math.round(clock),AIA.ph])}}
+function recSample(){const S=[Math.round(clock)];for(const u of units){if(!u.alive||u.T.drone||u.hideB)continue;recUnit(u);const f=(u.ent?1:0)|(u.moving?2:0)|(u.under?4:0)|(u.camo?8:0)|(u.shelter?16:0)|(u.digging||u.trench||u.bunk?32:0)|(u.hold?64:0)|(u.dest?128:0);const L=typeof digLvl==='function'&&u.T.dig?digLvl(u):0;S.push([u.id,Math.round(u.x),Math.round(u.z),Math.round(100*u.dur/u.T.dur),f,L,AMMO[u.t]?Math.round(100*(1-ammoNeed(u))):-1])}REC.smp.push(S);{const ph=VU&&MISSION==='defensive'?(FLK.plan||'?')+':'+FLK.ph:AIA.ph;if(ph!==REC.last){REC.last=ph;REC.ph.push([Math.round(clock),ph])}}}
 function recKill(t,src){if(!REC.on)return;recUnit(t);const k=src&&src.side!=null&&src.id!=null?src:src&&src.src&&src.src.id!=null?src.src:null;if(k)recUnit(k);REC.kill.push([Math.round(clock),t.id,k?k.id:-1,k?Math.round(Math.hypot(k.x-t.x,k.z-t.z)):-1,t.ent?1:0,t.T.dig?digLvl(t):0,Math.round(t.x),Math.round(t.z)])}
 function recOrder(op,u,a){if(!REC.on||u.side!==0||REC.ord.length>3000)return;recUnit(u);let p=null;if(Array.isArray(a)&&typeof a[0]==='number'&&typeof a[1]==='number'&&a.length>=2&&Math.abs(a[0])<300)p=[Math.round(a[0]),Math.round(a[1])];REC.ord.push([Math.round(clock),op,u.id,p])}
 async function recSend(final){if(!REC.on)return;const lost=s=>Object.entries(REC.u).filter(([id,[t,sd]])=>sd===s&&t!=='M'&&!units.some(u=>u.id==id&&u.alive)).length;
- const sum={v:1,map:MAPID,diff:DIFF,mis:MISSION,sap:sapOn?1:0,res:REC.res||(final?'quit':'live'),dur:Math.round(clock),l0:lost(0),l1:lost(1)};
+ const sum={v:1,map:MAPID,diff:DIFF,mis:MISSION,plan:REC.plan||'',lay:REC.lay||'',flet:REC.flet||null,ld:REC.ld??null,sap:sapOn?1:0,res:REC.res||(final?'quit':'live'),dur:Math.round(clock),l0:lost(0),l1:lost(1)};
  const body=JSON.stringify({sum,at:REC.t0,u:REC.u,smp:REC.smp,kill:REC.kill,ord:REC.ord,ph:REC.ph});
  try{await fetch(FAM.url+'/rec/'+REC.id,{method:'PUT',headers:{'Content-Type':'application/json'},body,keepalive:final&&body.length<60000})}catch(e){}}
 addEventListener('pagehide',()=>{if(REC.on&&!over&&!REC.res)recSend(true)});
@@ -873,7 +873,7 @@ function bobWorld(){const D=BOBD,S=5,M=Math.floor((D.N-1)/S)+1,ox=BOBC[0]*200+10
 if(BOB)bobWorld();
 setupUnits();
 function homeCam(){if(BOB&&!BOBT){povOff();tgt.set(0,3,0);dist=320;pitch=.8;yaw=0;camGoal=null;return}povOff();const b=base[0],L=Math.hypot(b.x,b.z)||1,ux=-b.x/L,uz=-b.z/L;tgt.set(b.x+ux*16,hAt(b.x+ux*16,b.z+uz*16),b.z+uz*16);dist=48;pitch=.62;yaw=Math.atan2(b.x,b.z);camGoal=null}
-function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}clearWrecks();units.length=0;uid=0;sel.clear();SUP.stock=[SUP.MAX,SUP.MAX];AIA.ph='idle';for(const p of PALLETS)scene.remove(p.mesh);PALLETS.length=0;vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
+function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}clearWrecks();units.length=0;uid=0;sel.clear();SUP.stock=[SUP.MAX,SUP.MAX];AIA.ph='idle';Object.assign(FLK,{ph:'idle',plan:'',wp:0,b:0,bpts:null,vb:-1,hold:0,k:0,dug:false,fr:null,rc:null,pick:'',flet:null,loe:null,ld:null,ent:null,ent0:false});for(const p of PALLETS)scene.remove(p.mesh);PALLETS.length=0;vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
 const UBG=new THREE.RingGeometry(.94,1,40);
 function unitBeacons(t){for(const u of units){if(u.t==='B'||u.T.drone)continue;
   if(!u.ub){if(!u.alive)continue;u.ub=[0,1].map(k=>{const m=new THREE.Mesh(UBG,new THREE.MeshBasicMaterial({color:COL[u.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);return m})}
@@ -1366,11 +1366,109 @@ function ai(){const known=[...vis[1]];const near=u=>{let b=null,bd=1e9;for(const
   else if(u.role==='op'){if(!u.ent&&!u.digging&&!u.dest)startDig(u);u.reconOn=clock>10;u.strikeOn=true;if(!u.targets.length&&u.ammo>0){let b=null,bs=-1e9;for(const k of known){if(k.T.air)continue;const d=Math.hypot(k.x-u.x,k.z-u.z);if(d>DRR)continue;const sc=(k.t==='H'?3:k.t==='B'?2.5:k.ent?2:1)-d/DRR;if(sc>bs){bs=sc;b=k}}if(b)u.targets.push({unit:b,x:b.x,z:b.z})}}
   else if(u.role==='drone'){const tg=n||nearFix(u);if(u.dur<u.T.dur*.4)moveTo(u,u.home[0],u.home[1]);else if(tg){const d=Math.hypot(tg.x-u.x,tg.z-u.z);if(d>u.T.range*.8){const f=(d-u.T.range*.7)/d;moveTo(u,u.x+(tg.x-u.x)*f,u.z+(tg.z-u.z)*f)}}else if(!u.dest)moveTo(u,-60+Math.random()*80,-30+Math.random()*80)}
   }
- aiAttack(known)}
+ if(VU&&MISSION==='defensive')vuhFlank(known);else aiAttack(known)}
 
 
 // Attack brain for the computer: gather the assault force out of sight, shell the objective, then advance together in bounds with armour giving covering fire; fall back and regroup when badly hurt
 const AIA={ph:'idle',t0:0};
+// Vuhledar attack plans for the computer when it attacks the town. One is picked at random each match (and recorded):
+//  right: stay hidden north along the eastern tree belts, swing west along the top edge, enter at the north-east corner.
+//  left:  the mirror: west along the bottom of the map, then north hugging the left border, enter at the south-west tip.
+//  front: straight at the town, closing the open field from trench line to trench line through sapper tunnels (every unit but the CP and heavy weapons).
+// Inside the town the infantry clears building by building as one group; G jams and U runs recon and strikes alongside it.
+// Armour and the rover only cross open ground the infantry has already cleared, and only when no anti-tank team is known near it.
+const FEBA=[[-100,-40.4],[6.7,-100]];// the town's forward edge, from its south-west tip (the defender's right) to its north-east corner (the defender's left)
+const FLK={ph:'idle',plan:'',wp:0,t0:0,b:0,bpts:null,vb:-1,hold:0,k:0};
+const FLP={right:[[70,45],[70,5],[70,-35],[68,-75],[60,-95],[38,-97],[16,-96]],left:[[55,80],[15,90],[-25,91],[-65,89],[-95,70],[-97,30],[-97,-8],[-95,-33]]};
+function flkBld(px,pz,n,taken){const out=[];for(let r=0;r<=9&&out.length<n;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){if(Math.max(Math.abs(a),Math.abs(b))!==r)continue;const x=snapC(px+a),z=snapC(pz+b),k=mcell(x,z),ck=cKey(x,z);if(k<0||!MB[k]||taken.has(ck))continue;taken.add(ck);out.push([x,z]);if(out.length>=n)return out}return out}
+function flkOpen(px,pz){let best=null,bd=1e9;for(let a=-7;a<=7;a++)for(let b=-7;b<=7;b++){const x=snapC(px+a),z=snapC(pz+b),k=mcell(x,z);if(k<0||MB[k]||MT[k])continue;const d=a*a+b*b;if(d<bd){bd=d;best=[x,z]}}return best}
+// frontal axis: from the start toward the CP; trench lines 55 and 27 squares out from where the axis meets the town edge, exit just inside it
+function flkFront(){const A=startOf(1),C=TOWN,dx=C[0]-A[0],dz=C[1]-A[1],dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl;const P0=FEBA[0],P1=FEBA[1],ex=P1[0]-P0[0],ez=P1[1]-P0[1],den=ux*ez-uz*ex,t=Math.abs(den)<1e-6?dl*.7:((P0[0]-A[0])*ez-(P0[1]-A[1])*ex)/den;
+ const E=[A[0]+ux*t,A[1]+uz*t],P=d=>[snapC(E[0]-ux*d),snapC(E[1]-uz*d)];return{u:[ux,uz],lines:[P(55),P(27),P(-2)]}}
+// the FEBA as a line: t runs 0 at the south-west tip to 1 at the north-east corner; k is depth behind it (into the town)
+function febaTK(x,z){const P0=FEBA[0],P1=FEBA[1],ex=P1[0]-P0[0],ez=P1[1]-P0[1],L=Math.hypot(ex,ez),nx=ez/L,nz=-ex/L;return[((x-P0[0])*ex+(z-P0[1])*ez)/(L*L),(x-P0[0])*nx+(z-P0[1])*nz]}
+function febaPt(t,k){const P0=FEBA[0],P1=FEBA[1],ex=P1[0]-P0[0],ez=P1[1]-P0[1],L=Math.hypot(ex,ez),nx=ez/L,nz=-ex/L;return[P0[0]+ex*t+nx*k,P0[1]+ez*t+nz*k]}
+function flkRecce(known,V){
+ if(!FLK.rc){if(clock<4)return false;FLK.rc={t0:clock,i:0,pts:[febaPt(.85,-28),febaPt(.5,-28),febaPt(.15,-28)],seen:new Map()};FLK.ph='recce'}
+ const rc=FLK.rc,R=V.find(u=>u.t==='R');
+ for(const k of known)if(!k.T.air&&k.side===0)rc.seen.set(k.id,[k.x,k.z]);// FLET: every enemy position the recce has fixed
+ for(const q of units)if(q.alive&&q.side===1&&q.T.air&&q.t==='Q'&&!q.dest){const p=rc.pts[Math.floor(Math.random()*3)];moveTo(q,p[0]+(Math.random()-.5)*10,p[1]+(Math.random()-.5)*10)}
+ if(R&&rc.i<rc.pts.length){const p=rc.pts[rc.i];if(Math.hypot(R.x-p[0],R.z-p[1])<4)rc.i++;else if(!R.dest)moveTo(R,p[0],p[1])}
+ if(R&&rc.i<rc.pts.length&&clock-rc.t0<110)return false;
+ // pick the side away from them: the defender's left (north-east) crowded -> go left; the defender's right crowded -> go right; dug in deep -> frontal
+ const P=[...rc.seen.values()].map(([x,z])=>febaTK(x,z)),n=P.length,mt=n?P.reduce((a,p)=>a+p[0],0)/n:.5,mk=n?P.reduce((a,p)=>a+p[1],0)/n:0;
+ const hi=P.filter(p=>p[0]>.5).length,lo=n-hi;let pick;
+ if(!n)pick=['right','left','front'][Math.floor(Math.random()*3)];
+ else if(mk>22)pick='front';else if(mt>.6)pick='left';else if(mt<.4)pick='right';
+ else if(Math.abs(hi-lo)>=2)pick=hi>lo?'left':'right';else pick=Math.random()<.5?'left':'right';
+ FLK.pick=pick;FLK.flet={n,t:+mt.toFixed(2),k:Math.round(mk)};if(REC.on)REC.flet=FLK.flet;return true}
+function vuhFlank(known){
+ const mine=units.filter(u=>u.alive&&u.side===1&&!u.T.air);
+ const F=mine.filter(u=>(u.role==='assault'||u.role==='flk')&&!u.T.veh);// infantry group: rifle sections, stormtroopers, anti-tank teams
+ const V=mine.filter(u=>u.T.veh&&(u.role==='assault'||u.role==='scout'||u.role==='flkv'));// armour and rover
+ const G=mine.filter(u=>u.t==='G'),Uo=mine.filter(u=>u.t==='U'),E=mine.filter(u=>u.t==='E');
+ for(const u of F)u.role='flk';for(const u of V)u.role='flkv';for(const u of G)u.role='flkg';
+ if(!F.length&&!V.length){FLK.ph='idle';return}
+ if(!FLK.plan){let p='';try{p=localStorage.getItem('dt-plan')||''}catch(e){}
+  if(!(FLP[p]||p==='front')){// recce first: the rover makes one pass along the town's forward edge (and any recon drone flies it) while the main body waits in cover
+   if(!flkRecce(known,V))return;p=FLK.pick}
+  FLK.plan=p;if(REC.on)REC.plan=FLK.plan;
+  if(FLK.plan==='front'){const fr=flkFront();FLK.fr=fr;for(const u of E)u.role='flks'}}
+ const FR=FLK.fr,W=FLK.plan==='front'?[[50,45],[25,5],FR.lines[0]]:FLP[FLK.plan];
+ const cen=L=>L.length?L.reduce((a,u)=>[a[0]+u.x/L.length,a[1]+u.z/L.length],[0,0]):[W[W.length-1][0],W[W.length-1][1]];
+ const [cx,cz]=cen(F.length?F:V);
+ const near=(x,z,r,f)=>known.filter(k=>!k.T.air&&(!f||f(k))&&Math.hypot(k.x-x,k.z-z)<r);
+ const col=(L,px,pz,dx,dz,back)=>{const perp=[-dz,dx];L.slice().sort((a,b)=>a.id-b.id).forEach((u,i)=>{const lat=(i%2?1:-1)*Math.ceil(i/2)*1.6,bk=back+Math.floor(i/3)*1.2;moveTo(u,px+perp[0]*lat-dx*bk,pz+perp[1]*lat-dz*bk)})};
+ const tag=(L,back)=>{for(const u of L){if(u.under)continue;const d=Math.hypot(u.x-cx,u.z-cz);if(d>back+3&&!u.dest){const f=(d-back)/d;moveTo(u,u.x+(cx-u.x)*f,u.z+(cz-u.z)*f)}}};
+ for(const u of G)u.mode=units.some(p=>p.alive&&p.side===0&&Math.hypot(p.x-u.x,p.z-u.z)<JAM)?'jam':'listen';
+ const moveAll=(x,z,dx,dz)=>{col(F,x,z,dx,dz,0);col(V,x,z,dx,dz,7);col([...G,...Uo,...(FLK.plan==='front'?E:[])],x,z,dx,dz,4)};
+ if(FLK.ph==='idle'||FLK.ph==='recce'){FLK.ph='approach';FLK.wp=0;FLK.t0=clock;const[x,z]=W[0],dx=x-cx,dz=z-cz,dl=Math.hypot(dx,dz)||1;moveAll(x,z,dx/dl,dz/dl);return}
+ if(FLK.ph==='approach'){const[x,z]=W[FLK.wp];const all=[...F,...V,...G,...Uo,...(FLK.plan==='front'?E:[])];const arr=all.filter(u=>Math.hypot(u.x-x,u.z-z)<9).length;
+  if(arr>=Math.ceil(all.length*.8)||clock-FLK.t0>150&&!F.some(u=>u.dest)){FLK.wp++;FLK.t0=clock;
+   if(FLK.wp>=W.length){FLK.ph=FLK.plan==='front'?'sap':'fup';FLK.k=0;FLK.t0=clock;return}
+   const[nx,nz]=W[FLK.wp],dx=nx-x,dz=nz-z,dl=Math.hypot(dx,dz)||1;moveAll(nx,nz,dx/dl,dz/dl)}
+  else for(const u of all)if(!u.dest&&Math.hypot(u.x-x,u.z-z)>9)moveTo(u,x+(Math.random()-.5)*4,z+(Math.random()-.5)*4);return}
+ const CP=TOWN,S0=FLK.plan==='front'?FR.lines[2]:W[W.length-1],VH=FLK.plan==='front'?FR.lines[0]:S0;
+ if(FLK.ph==='sap'){// trench line k is held; the sapper tunnels to line k+1, then the group goes through and digs in there
+  const L0=FR.lines[FLK.k],L1=FR.lines[FLK.k+1],[ux,uz]=FR.u,px=-uz,pz=ux,inf=[...F,...G,...Uo];
+  const spot=(u,i,L)=>{const o=(i%2?1:-1)*(1+Math.floor(i/2))*1.3;return[snapC(L[0]+px*o),snapC(L[1]+pz*o)]};
+  const sp=E[0];
+  if(!sp||!sapOn){FLK.ph='fup';FLK.t0=clock;return}// no sapper left: go in over the top
+  if(!FLK.dug){// sapper: get onto the line cell, tunnel, surface at the far end so it becomes an entrance
+   if(!sp.under&&!sp.tunTo&&Math.hypot(sp.x-L0[0],sp.z-L0[1])>1.6){if(!sp.dest)moveTo(sp,L0[0],L0[1])}
+   else if(!sp.under&&!sp.tunTo){if(sp.dest)return;startTunnel(sp,L1[0],L1[1])}
+   if(sp.tn&&sp.tn.pts.length&&!FLK.ent0){const p=sp.tn.pts[0];FLK.ent=[p.x,p.z];FLK.ent0=true}
+   else if(sp.under&&!sp.tunTo&&!sp.route&&!sp.cpath&&cKey(sp.x,sp.z)===cKey(L1[0],L1[1])){surfaceSap(sp,true);FLK.dug=true;FLK.t0=clock}
+   // everyone else holds line k, dug in
+   inf.forEach((u,i)=>{if(u.under)return;const[x,z]=spot(u,i,L0);if(Math.hypot(u.x-x,u.z-z)>.8){if(!u.dest)moveTo(u,x,z)}else if(!u.ent&&!u.digging)startDig(u)});
+   for(const u of V)if(!u.dest&&Math.hypot(u.x-VH[0],u.z-VH[1])>6)moveTo(u,VH[0],VH[1]);else if(!u.dest&&!u.ent&&!u.digging)startDig(u);
+   return}
+  // tunnel open: each unit walks onto the entrance, goes through, and spreads out on the new line
+  let done=0;inf.forEach((u,i)=>{const[x,z]=spot(u,i,L1);
+   if(u.under){if(!u.cpath&&!u.route&&cKey(u.x,u.z)===cKey(L1[0],L1[1]))surfaceSap(u,true);return}
+   if(Math.hypot(u.x-L1[0],u.z-L1[1])<6){done++;if(Math.hypot(u.x-x,u.z-z)>.8){if(!u.dest)moveTo(u,x,z)}else if(!u.ent&&!u.digging)startDig(u);return}
+   const en=FLK.ent||L0;if(!u.dest&&Math.hypot(u.x-en[0],u.z-en[1])<1.8){u.x=en[0];u.z=en[1];tunGo(u,L1[0],L1[1]);return}
+   if(!u.dest)moveTo(u,en[0],en[1])});
+  if(done>=Math.ceil(inf.length*.75)||clock-FLK.t0>150){FLK.k++;FLK.dug=false;FLK.ent0=false;FLK.t0=clock;if(FLK.k>=FR.lines.length-1){FLK.ph='fup';FLK.t0=clock}}
+  return}
+ // anyone still underground at the end of a tunnel comes up
+ for(const u of [...F,...G,...Uo,...E])if(u.under&&!u.cpath&&!u.route&&!u.tunTo&&u.role!=='sapper')surfaceSap(u,true);
+ // FUP: the last covered position. Heavy weapons and the drone strike what is known in the first blocks, then the group crosses the LD.
+ // LOE: the group goes no further than the far side of the CP.
+ if(!FLK.bpts){const L=Math.hypot(CP[0]-S0[0],CP[1]-S0[1]),n=Math.max(3,Math.round(L/11));FLK.bpts=[];for(let k=1;k<=n;k++){const f=k/n;FLK.bpts.push([S0[0]+(CP[0]-S0[0])*f,S0[1]+(CP[1]-S0[1])*f])}const ux=(CP[0]-S0[0])/L,uz=(CP[1]-S0[1])/L;FLK.loe=[cl(CP[0]+ux*10,-97,97),cl(CP[1]+uz*10,-97,97)]}
+ if(FLK.ph==='fup'){const tg=near(FLK.bpts[0][0],FLK.bpts[0][1],22);for(const u of units){if(!u.alive||u.side!==1||!u.T.splash||u.forceP)continue;const k=tg[Math.floor(Math.random()*tg.length)];if(k&&Math.hypot(k.x-u.x,k.z-u.z)<=u.T.range){u.forceP={x:k.x,z:k.z};u.fm=0}}
+  if(clock-FLK.t0>(DIFF==='hard'?15:25)){FLK.ph='assault';FLK.ld=clock;if(REC.on)REC.ld=Math.round(clock);FLK.b=-1;FLK.hold=0;if(FLK.plan==='front')for(const u of E)u.role='flk'}return}
+ if(FLK.ph==='assault'||FLK.ph==='exploit'){
+  const Fc=[...F,...E.filter(u=>u.role==='flk')];
+  // bound: when the group is in its buildings and nothing is known close by (or it has held long enough), take the next block
+  const inPos=Fc.filter(u=>!u.dest&&!u.under).length>=Math.ceil(Fc.length*.75);const close=near(cx,cz,13).length;
+  if(FLK.b<0||FLK.b>=FLK.bpts.length-1||inPos&&(!close||clock-FLK.hold>60)||clock-FLK.hold>100){
+   if(FLK.b<FLK.bpts.length-1){FLK.b++;FLK.hold=clock;const[px,pz]=FLK.bpts[FLK.b];const cells=flkBld(px,pz,Fc.length,new Set());Fc.forEach((u,i)=>{if(u.under)surfaceSap(u,true);const c=cells[i]||[px+(Math.random()-.5)*4,pz+(Math.random()-.5)*4];u.am=true;moveTo(u,c[0],c[1])})}
+   else{FLK.ph='exploit';for(const u of Fc){if(u.dest)continue;const n=near(u.x,u.z,12).filter(k=>Math.hypot(k.x-FLK.loe[0],k.z-FLK.loe[1])<16)[0];const t=n||{x:CP[0],z:CP[1]};moveTo(u,t.x+(Math.random()-.5)*2,t.z+(Math.random()-.5)*2)}}}
+  tag(G,4);tag(Uo,5);
+  const vb=FLK.b-1;if(vb>FLK.vb&&vb>=0){const[px,pz]=FLK.bpts[vb];const at=near(px,pz,45,k=>k.t==='S'||k.t==='H');if(!at.length&&inPos){FLK.vb=vb;const o=flkOpen(px,pz);if(o)V.forEach((u,i)=>moveTo(u,o[0]+(i%2?1.5:-1.5)*Math.ceil(i/2),o[1]))}}
+  else if(FLK.vb<0)for(const u of V)if(!u.dest&&Math.hypot(u.x-VH[0],u.z-VH[1])>8)moveTo(u,VH[0],VH[1]);
+  return}}
 function aiAttack(known){const M=units.filter(u=>u.alive&&u.side===1&&u.role==='assault'&&!u.T.air);if(!M.length){AIA.ph='idle';return}
  const st=clock>(MISSION==='defensive'?8:DSET[DIFF].as);if(!st)return;
  const obj=(()=>{const tw=MISSION==='defensive'?TOWN:null;if(tw)return{x:tw[0],z:tw[1]};let b=null,bd=1e9;const c=M.reduce((a,u)=>[a[0]+u.x/M.length,a[1]+u.z/M.length],[0,0]);for(const k of known){if(k.T.air)continue;const d=Math.hypot(k.x-c[0],k.z-c[1]);if(d<bd){bd=d;b=k}}return b?{x:b.x,z:b.z}:{x:base[0].x,z:base[0].z}})();
@@ -1517,20 +1615,25 @@ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{MISSION=b.datase
 function reinforce(side){const b=base[side],f=b.x<0?1:-1,role=side?'assault':undefined,add=[['A',10,-13,'Hammer-Two'],['I',5,-15,'Two-Three'],['S',14,-10,'Lancer-Two']];
  for(const[t,dx,dz,call]of add){const z0=CD?b.z+(b.z>0?dz:-dz):b.z+f*dz,u=new Unit(t,side,snapC(cl(b.x+f*dx,PLAY.x0+1.5,PLAY.x1-1.5)),snapC(cl(z0,PLAY.z0+1.5,PLAY.z1-1.5)),role);u.yaw=f>0?Math.PI*.75:-Math.PI*.25;if(side===0)u.call=call;units.push(u)}}
 // Computer holds Vuhledar: dug-in, tunnel-linked line along the town edge facing the field; CP, H, G, U deep in the town; sapper digs fall-back dugouts.
-function townDefence(){const S=1,P0=[-100,-40.4],P1=[6.7,-100],dx=P1[0]-P0[0],dz=P1[1]-P0[1],dl=Math.hypot(dx,dz),nx=dz/dl,nz=-dx/dl,taken=new Set(),fy=Math.atan2(-nx,-nz);
+// Computer town defence layouts (when you attack Vuhledar), one picked at random each match:
+// 1 weighted to its left flank (the north-east corner, along the top), 2 weighted to its right flank (the south-west tip),
+// 3 weighted to the centre, 4 spread evenly along the FEBA, 5 pulled back into the rear corner of the town.
+let TDL=4;
+const TDLAY={1:{m:t=>.42+.55*t,kd:0},2:{m:t=>.03+.55*t,kd:0},3:{m:t=>.27+.46*t,kd:0},4:{m:t=>t,kd:0},5:{m:t=>.1+.32*t,kd:30}};
+function townDefence(){{let v=0;try{v=+localStorage.getItem('dt-lay')||0}catch(e){}TDL=TDLAY[v]?v:1+Math.floor(Math.random()*5)}const LY=TDLAY[TDL],S=1,P0=[-100,-40.4],P1=[6.7,-100],dx=P1[0]-P0[0],dz=P1[1]-P0[1],dl=Math.hypot(dx,dz),nx=dz/dl,nz=-dx/dl,taken=new Set(),fy=Math.atan2(-nx,-nz);
  const site=(t,k)=>{let x=P0[0]+dx*t+nx*k,z=P0[1]+dz*t+nz*k;x=cl(x,-97,97);z=cl(z,-97,97);let best=null,bd=1e9;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const cx=snapC(x+a),cz=snapC(z+b),kk=mcell(cx,cz),ck=cKey(cx,cz);if(kk<0||MB[kk]||taken.has(ck))continue;const d=a*a+b*b;if(d<bd){bd=d;best=[cx,cz]}}if(!best)best=[snapC(x),snapC(z)];taken.add(cKey(best[0],best[1]));return best};
  const own=t=>units.filter(u=>u.side===S&&u.alive&&u.t===t),put=(u,x,z)=>{u.x=x;u.z=z;u.dest=null;u.wps=null;u.goal=null;u.yaw=fy;u.mesh.position.set(x,hAt(x,z),z)};
  // each forward post goes where a dug-in soldier sees most of the field it faces (buildings and tree belts block sight)
  const fdx=-nx,fdz=-nz,cover=(x,z)=>{const pr={t:'probe',T:{air:0,h:.55},x,z,fy:()=>h0At(x,z)+.1};let n=0;for(let d=6;d<=34;d+=4)for(let a=-.9;a<=.91;a+=.3){const ca=Math.cos(a),sa=Math.sin(a),tx=x+(fdx*ca-fdz*sa)*d,tz=z+(fdx*sa+fdz*ca)*d;if(Math.abs(tx)>98||Math.abs(tz)>98)continue;const tb={T:{air:0,h:.46},x:tx,z:tz,fy:()=>hAt(tx,tz)};if(los(pr,tb))n++}return n};
- const fsite=(t0,k0=-5,k1=9,kp=2)=>{let best=null,bs=-1e9;for(let t=t0-.06;t<=t0+.061;t+=.02)for(let k=k0;k<=k1;k++){const cx=snapC(cl(P0[0]+dx*t+nx*k,-97,97)),cz=snapC(cl(P0[1]+dz*t+nz*k,-97,97)),kk=mcell(cx,cz),ck=cKey(cx,cz);if(kk<0||MB[kk]||MT[kk]||taken.has(ck))continue;const sc=cover(cx,cz)-Math.abs(k-kp)*.6;if(sc>bs){bs=sc;best=[cx,cz]}}if(!best)return site(t0,3.5);taken.add(cKey(best[0],best[1]));return best};
- const fwdT=[.16,.32,.48,.64,.8],fwd=fwdT.map(t=>fsite(t)),fb=[[.28,14],[.5,12],[.7,9]].map(([t,k])=>site(t,k));
+ const fsite=(t0,k0=-5,k1=9,kp=2)=>{t0=LY.m(t0);k0+=LY.kd;k1+=LY.kd;kp+=LY.kd;let best=null,bs=-1e9;for(let t=t0-.06;t<=t0+.061;t+=.02)for(let k=k0;k<=k1;k++){const cx=snapC(cl(P0[0]+dx*t+nx*k,-97,97)),cz=snapC(cl(P0[1]+dz*t+nz*k,-97,97)),kk=mcell(cx,cz),ck=cKey(cx,cz);if(kk<0||MB[kk]||MT[kk]||taken.has(ck))continue;const sc=cover(cx,cz)-Math.abs(k-kp)*.6;if(sc>bs){bs=sc;best=[cx,cz]}}if(!best)return site(t0,3.5);taken.add(cKey(best[0],best[1]));return best};
+ const fwdT=[.16,.32,.48,.64,.8],fwd=fwdT.map(t=>fsite(t)),fb=[[.28,14],[.5,12],[.7,9]].map(([t,k])=>site(LY.m(t),k+LY.kd));
  const line=[...own('I'),...own('S'),...own('C'),...own('A')].slice(0,5);
  line.forEach((u,i)=>{const[x,z]=fwd[i];put(u,x,z);u.role='def';u.post=[x,z];u.fixedPost=true;const[ci,cj]=cellOf(x,z),c=getPit(ci,cj,true);
   if(INF.includes(u.t)){c.slots=faceOf(u,true);c.n=SEC.includes(u.t)?4:1;setPit(c,dD(u),1);buildDugout(c,S,u.yaw);u.camo=true}else setPit(c,dD(u),1);
   u.ent=true;u.digging=false;u.digP=1;u.pitC=c;u.line=true});
  // sniper hides out past the town edge, overlooking the field, and reports to the CP
  for(const u of own('N')){const[x,z]=fsite(.56,-14,-6,-10);put(u,x,z);u.role='def';u.post=[x,z];u.fixedPost=true;u.camo=true}
- for(const u of own('R')){const[x,z]=site(.92,5);put(u,x,z);u.role='def';u.post=[x,z];u.fixedPost=true;const c=getPit(...cellOf(x,z),true);setPit(c,dD(u),1);u.ent=true}
+ for(const u of own('R')){const[x,z]=site(LY.m(.92),5+LY.kd);put(u,x,z);u.role='def';u.post=[x,z];u.fixedPost=true;const c=getPit(...cellOf(x,z),true);setPit(c,dD(u),1);u.ent=true}
  // the forward dugouts are linked by a tunnel run along the line
  for(let i=1;i<fwd.length;i++){const a=fwd[i-1],b=fwd[i],L=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);tunnels.push({side:S,pts:[{x:a[0],z:a[1]},{x:b[0],z:a[1]},{x:b[0],z:b[1]}],len:L,exit:false,dirty:true,y:TUNL,branch:true})}
  TUNDIRTY=true;
@@ -1651,7 +1754,7 @@ updVis();
 sel.add(units.find(u=>u.side===0&&u.t==='I'));
 document.fonts&&document.fonts.ready.then(()=>{for(const u of units)u.icon.key=''});
 requestAnimationFrame(loop);
-window.__act=act;window.__game={rec:()=>REC,end:(w)=>endGame(w,'test'),vox:()=>({VOXB,toPhr,VOX}),samp:()=>SAMP,snd:()=>({AC,getBuf,VARIANTS}),los,updVis,comms:()=>comms(),crater,route:(u,x,z)=>moveTo(u,x,z),units,startDig,startTunnel,sel,tunnels,cam(x,z,d,p,yw){tgt.set(x,hAt(x,z),z);dist=d;pitch=p;if(yw!==undefined)yaw=yw},get clock(){return clock}};
+window.__act=act;window.__game={flk:()=>FLK,seen0:()=>[...vis[0]].map(u=>u.id),grid:()=>{const N=200,o={h:[],t:[],b:[]};for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-99.5,z=j-99.5,k=mcell(x,z);o.h.push(+hAt(x,z).toFixed(2));o.t.push(k>=0?MT[k]:0);o.b.push(k>=0?MB[k]:0)}return o},rec:()=>REC,end:(w)=>endGame(w,'test'),vox:()=>({VOXB,toPhr,VOX}),samp:()=>SAMP,snd:()=>({AC,getBuf,VARIANTS}),los,updVis,comms:()=>comms(),crater,route:(u,x,z)=>moveTo(u,x,z),units,startDig,startTunnel,sel,tunnels,cam(x,z,d,p,yw){tgt.set(x,hAt(x,z),z);dist=d;pitch=p;if(yw!==undefined)yaw=yw},get clock(){return clock}};
 }
 
 };
