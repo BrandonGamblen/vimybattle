@@ -480,8 +480,9 @@ function palletMesh(side){const g=new THREE.Group(),m=mat(side?0x6a2a2a:0x2f7a2f
  const b=(w,h,d,x,y,z,mm)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mm||m);o.position.set(x,y,z);g.add(o)};
  b(.34,.04,.28,0,.02,0,dk);for(const[x,z]of[[-.09,-.07],[.09,-.07],[-.09,.07],[.09,.07]])b(.15,.09,.11,x,.085,z);b(.15,.09,.11,-.09,.175,0);b(.15,.09,.11,.09,.175,0);b(.36,.012,.012,0,.2,0,dk);return g}
 function dropPallet(side,x,z,load){let p=PALLETS.find(q=>q.side===side&&Math.hypot(q.x-x,q.z-z)<1.2);if(p){p.stock+=load;return p}p={side,x,z,stock:load,mesh:palletMesh(side)};p.mesh.scale.setScalar(.36);p.mesh.position.set(x,hAt(x,z),z);scene.add(p.mesh);PALLETS.push(p);return p}
-function topUp(u,src,sd,name){if(ammoNeed(u)<.2)return 0;const d=ammoGive(u,Math.min(1,src()));if(d>0){u.rsT=clock;if(sd===0&&u.call&&clock-(u.rsM||-99)>20){u.rsM=clock;radio(u,u.call+', resupplied from '+name+', out.',{v:1})}}return d}
-function supplyStep(dt){
+function topUp(u,src,sd,name){if(ammoNeed(u)<.01)return 0;const d=ammoGive(u,Math.min(1,src()));if(d>0){u.rsT=clock;if(d>=.15&&sd===0&&u.call&&clock-(u.rsM||-99)>20){u.rsM=clock;radio(u,u.call+', resupplied from '+name+', out.',{v:1})}}return d}
+function supplyStep(dt){for(const tr of units){if(tr.t!=='L'||!tr.alive)continue;const sd=tr.side;if(SUP.stock[sd]<12)SUP.stock[sd]=Math.min(12,SUP.stock[sd]+dt/45);if(sd===0&&tr.call){if(SUP.stock[0]<.5&&!tr.dry){tr.dry=1;radio(tr,tr.call+', Packhorse is dry, next load inside a minute, out.',{v:1})}else if(SUP.stock[0]>2)tr.dry=0}}
+
  // refill points: a parked truck (80 m), the CP (40 m) while a truck is alive, and pallets left in the field (20 m)
  for(const tr of units){if(!tr.alive||!(tr.t==='L'&&!tr.moving||tr.t==='B'&&units.some(o=>o.alive&&o.side===tr.side&&o.t==='L')))continue;const sd=tr.side,R=tr.t==='L'?SUP.RAD:4;
   for(const u of units){if(!u.alive||u.side!==sd||u.under||!AMMO[u.t]||SUP.stock[sd]<=0)continue;if(Math.hypot(u.x-tr.x,u.z-tr.z)>R)continue;SUP.stock[sd]-=topUp(u,()=>SUP.stock[sd],sd,tr.t==='L'?'Packhorse':'Zero')}}
