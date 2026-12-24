@@ -472,8 +472,26 @@ function wreckSmoke(dt){const{N,p,a,s,v,age,life,m}=WSM;
   while(w.userData.acc>=1){w.userData.acc--;const i=WSM.head;WSM.head=(WSM.head+1)%N;const q=w.userData.big;p[i*3]=w.position.x+(Math.random()-.5)*.25;p[i*3+1]=w.position.y+(q?.25:.08);p[i*3+2]=w.position.z+(Math.random()-.5)*.25;const sp=wisp?.03:.1;v[i*3]=(wisp?.06:.12)+(Math.random()-.5)*sp;v[i*3+1]=q?.5:.3;v[i*3+2]=.05+(Math.random()-.5)*sp;age[i]=0;life[i]=(q?5:3.5)*(.8+Math.random()*.4);s[i]=wisp?(q?.09:.06):(q?.5:.28);m[i]=wisp?.6:.55;if(wisp)life[i]*=1.4}}
  for(let i=0;i<N;i++){if(age[i]>=life[i]){a[i]=0;continue}age[i]+=dt;const k=age[i]/life[i];p[i*3]+=v[i*3]*dt;p[i*3+1]+=v[i*3+1]*dt*(1-k*.6);p[i*3+2]+=v[i*3+2]*dt;s[i]+=dt*Math.max(.06,s[i]*.6);a[i]=Math.min(1,age[i]*3)*(1-k)*m[i]}
  const g=WSM.pts.geometry;g.attributes.position.needsUpdate=g.attributes.alpha.needsUpdate=g.attributes.size.needsUpdate=true;WSM.pts.material.uniforms.sc.value=renderer.domElement.height*.6}
-function clearWrecks(){for(const w of WRECKS)scene.remove(w);WRECKS.length=0;WSM.age.fill(99);WSM.a.fill(0)}
-let wrT=0;const CAMT=20;function camoOK(u){return u.alive&&!u.under&&!u.moving&&(INF.includes(u.t)&&u.ent||u.t==='B'&&u.cpDug)}
+function clearWrecks(){satReset();for(const w of WRECKS)scene.remove(w);WRECKS.length=0;WSM.age.fill(99);WSM.a.fill(0)}
+let wrT=0;
+// Satellite passes: a sweep crosses the battlespace, imagery downlinks, then every unit caught in the open (not dug in, not underground, not inside a building) is marked.
+// Markers start in full colour, go grey after 30 s, and are removed after 5 minutes. Both sides get the imagery.
+const SAT={INT:240,FIRST:90,SWEEP:6,DL:10,next:90,ph:'idle',t:0,hits:[],marks:[]};
+function satReset(){for(const m of SAT.marks)scene.remove(m.sp);SAT.marks.length=0;SAT.hits.length=0;SAT.ph='idle';SAT.next=SAT.FIRST;if(SAT.cur){scene.remove(SAT.cur);SAT.cur.visible=false}}
+function satCurtain(){if(SAT.cur)return SAT.cur;const c=document.createElement('canvas');c.width=8;c.height=128;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'rgba(61,255,61,0)');g.addColorStop(.7,'rgba(61,255,61,.18)');g.addColorStop(1,'rgba(61,255,61,.55)');x.fillStyle=g;x.fillRect(0,0,8,128);
+ const D=PLAY.z1-PLAY.z0+4,m=new THREE.Mesh(new THREE.PlaneGeometry(D,30),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));m.rotation.y=Math.PI/2;m.renderOrder=4;m.raycast=()=>{};
+ const L=new THREE.Mesh(new THREE.PlaneGeometry(1.2,D),new THREE.MeshBasicMaterial({color:0x3dff3d,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));L.rotation.x=-Math.PI/2;L.rotation.z=Math.PI/2;L.position.y=-14.6;m.add(L);SAT.cur=m;return m}
+function satOpen(u){return u.alive&&!u.T.air&&!u.ent&&!u.under&&!u.cpDug&&!(u.bLvl&&inBldg(u.x,u.z))}
+function satStep(dt){if(MP)return;
+ if(SAT.ph==='idle'&&clock>=SAT.next){SAT.ph='sweep';SAT.t=0;SAT.hits.length=0;SAT.lx=PLAY.x0-2;const c=satCurtain();c.visible=true;scene.add(c);radio(base[0],'All stations, Zero, satellite pass overhead, out.',{v:1})}
+ if(SAT.ph==='sweep'){SAT.t+=dt;const x=PLAY.x0-2+(PLAY.x1-PLAY.x0+4)*Math.min(1,SAT.t/SAT.SWEEP),c=SAT.cur;c.position.set(x,15+hAt(cl(x,-HW+1,HW-1),0),(PLAY.z0+PLAY.z1)/2);
+  for(const u of units)if(u.x>SAT.lx&&u.x<=x&&satOpen(u)&&!u.T.drone)SAT.hits.push({u,x:u.x,z:u.z,side:u.side});SAT.lx=x;
+  if(SAT.t>=SAT.SWEEP){SAT.ph='dl';SAT.t=0;c.visible=false;scene.remove(c)}}
+ else if(SAT.ph==='dl'){SAT.t+=dt;if(SAT.t>=SAT.DL){SAT.ph='idle';SAT.next=clock+SAT.INT;let n=0;
+  for(const h of SAT.hits){if(h.side===1){const ic=makeIcon(h.u);ic.sp.position.set(h.x,GY,h.z);ic.sp.raycast=()=>{};SAT.marks.push({sp:ic.sp,tex:ic.tex,t:0});n++}else aiFix.set('sat'+h.u.id,{x:h.x,z:h.z,ttl:60})}
+  radio(base[0],n?'All stations, Zero, satellite imagery in, '+n+' enemy position'+(n>1?'s':'')+' marked, out.':'All stations, Zero, satellite imagery in, nothing in the open, out.',{v:1})}}
+ for(let k=SAT.marks.length-1;k>=0;k--){const m=SAT.marks[k];m.t+=dt;const g=Math.min(1,Math.max(0,(m.t-30)/6));m.sp.material.color.setRGB(1-g*.55,1-g*.55,1-g*.55);m.sp.material.opacity=1-g*.4;if(m.t>300){scene.remove(m.sp);m.tex.dispose();SAT.marks.splice(k,1)}}}
+const CAMT=20;function camoOK(u){return u.alive&&!u.under&&!u.moving&&(INF.includes(u.t)&&u.ent||u.t==='B'&&u.cpDug)}
 function camoStep(dt){for(const u of units){if(u.camo){u.camT=CAMT;continue}if(!camoOK(u)){u.camT=0;continue}u.camT=(u.camT||0)+dt;if(u.camT>=CAMT){u.camo=true;if(u.t==='B')cpGeo(u);if(u.side===0&&u.call)radio(u,u.call+', camouflaged, out.',{v:1})}}}
 function wreckReveal(dt){if((wrT-=dt)>0)return;wrT=1;for(const w of WRECKS){if(w.visible)continue;if(units.some(u=>u.alive&&u.side===0&&Math.hypot(u.x-w.position.x,u.z-w.position.z)<22))w.visible=true}}
 
@@ -1498,7 +1516,7 @@ try{$('mpName').value=localStorage.getItem('dt-name')||''}catch(e){}if(RELAY.inc
 const clockEl=$('tm');let clock=0,visT=0,panT=0,last=performance.now();
 function loop(now){const dt=Math.min(.15,(now-last)/1000);last=now;
  const ps=dist*.8*dt;if(keys.has('ArrowLeft'))pan(-ps,0);if(keys.has('ArrowRight'))pan(ps,0);if(keys.has('ArrowUp'))pan(0,-ps);if(keys.has('ArrowDown'))pan(0,ps);if(keys.has('q'))yaw+=dt;if(keys.has('e'))yaw-=dt;
- if(!paused&&!over){clock+=dt;visT-=dt;aiT-=dt;if(!GST)supplyStep(dt);camoStep(dt);wreckSmoke(dt);wreckReveal(dt);for(const u of units){const Lg=u.alive&&u.mesh.userData.legs;if(!Lg)continue;u.lph=(u.lph||0)+(u.moving?dt*9:0);Lg.forEach((l,i)=>l.rotation.x=u.moving?Math.sin(u.lph+(i===0||i===3?0:Math.PI))*.45:0)}if(visT<=0){visT=.25;updVis();comms();cutRep()}if(aiT<=0){aiT=MP?1.5:DSET[DIFF].ai;if(!MP)ai()}if(!MP&&MTIME[MISSION]&&clock>=MTIME[MISSION])endGame(MISSION==='defensive',MISSION==='defensive'?'you held the CP':'time ran out');
+ if(!paused&&!over){clock+=dt;visT-=dt;aiT-=dt;if(!GST)supplyStep(dt);camoStep(dt);satStep(dt);wreckSmoke(dt);wreckReveal(dt);for(const u of units){const Lg=u.alive&&u.mesh.userData.legs;if(!Lg)continue;u.lph=(u.lph||0)+(u.moving?dt*9:0);Lg.forEach((l,i)=>l.rotation.x=u.moving?Math.sin(u.lph+(i===0||i===3?0:Math.PI))*.45:0)}if(visT<=0){visT=.25;updVis();comms();cutRep()}if(aiT<=0){aiT=MP?1.5:DSET[DIFF].ai;if(!MP)ai()}if(!MP&&MTIME[MISSION]&&clock>=MTIME[MISSION])endGame(MISSION==='defensive',MISSION==='defensive'?'you held the CP':'time ran out');
   for(const[k,f]of aiFix){f.ttl-=dt;if(f.ttl<=0)aiFix.delete(k)}
   for(const u of units)if(u.alive)stepUnit(u,dt);if(MP)netTick(dt);
   stepShells(dt);sonarFx(dt);
