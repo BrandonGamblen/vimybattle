@@ -67,7 +67,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #menu .wide{width:100%;box-sizing:border-box}
 #startRow{display:grid;grid-template-columns:2fr 1fr;gap:8px}#startRow button{width:100%;box-sizing:border-box}
 #menu .mnote{font-size:14px;line-height:1.4;color:#9ad89a;margin:10px 0 18px!important}
-#menu .mcol div.opt{display:grid;grid-template-columns:66px repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin:0 0 8px;border:none;padding:0}
+#menu .mcol div.opt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin:0 0 8px;border:none;padding:0}
 #menu .mcol .opt span{width:auto;margin:0;text-align:left;font-size:13px}
 #menu .mcol .opt button{padding:6px 2px;font-size:13px;min-height:40px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #menu{z-index:50;align-items:safe center;overflow:auto}
@@ -115,9 +115,9 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <div id="satc" hidden></div><div id="rlog"><button id="bRlog">Radio –</button><div id="rlines"></div></div>
 <div id="tag">Dig · alpha<span id="pnm"></span></div>
 <div id="menu"><div class="mcol"><h1>Dig</h1><p class="msub">Alpha build</p>
-<div class="opt" role="group" aria-label="Map" style="grid-template-columns:66px 1fr 1fr"><span>Map</span><button data-map="vuhledar">Vuhledar</button><button data-map="maechan">Mae Chan</button><span></span><button data-map="cadillac">Cadillac</button><button data-map="normandy">Normandy</button></div>
-<div class="opt" role="group" aria-label="Computer opponent"><span>Computer</span><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
-<div class="opt" role="group" aria-label="Mission"><span>Mission</span><button data-m="neutral">Neutral</button><button data-m="offensive">Offensive</button><button data-m="defensive">Defensive</button></div>
+<div class="opt" role="group" aria-label="Map" style="grid-template-columns:1fr 1fr"><button data-map="vuhledar">Vuhledar</button><button data-map="maechan">Mae Chan</button><button data-map="cadillac">Cadillac</button><button data-map="normandy">Normandy</button></div>
+<div class="opt" role="group" aria-label="Computer opponent"><button data-d="easy">Easy</button><button data-d="medium">Medium</button><button data-d="hard">Hard</button></div>
+<div class="opt" role="group" aria-label="Mission"><button data-m="neutral">Neutral</button><button data-m="offensive">Offensive</button><button data-m="defensive">Defensive</button></div>
 <p id="mDesc" class="mnote" hidden></p>
 <p class="touchonly mnote">Touch: tap to select or move, hold to add a unit. Drag to pan, pinch to zoom, twist two fingers to rotate, slide two fingers up or down to tilt.</p>
 <div id="startRow"><button id="bStart">Play the computer</button><button id="bTut">Tutorial</button></div>
