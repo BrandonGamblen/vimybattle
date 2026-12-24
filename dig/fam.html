@@ -43,5 +43,5 @@ async function osm(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST),[la0,l
   else if(T.natural==='wetland'){fill(rings,16)}
   else{ct.o++;fill(rings,32)}}
  return `OSM N=${N} step=${ST} buildings=${ct.b} roads=${ct.r} water=${ct.w} open=${ct.o} bits:1 building 2 road 4 track 8 water 16 wetland 32 open uint8 gzip b64\n`+await gz(out)}
-({dem,lc,osm})[WHAT]().then(t=>{const[h,b]=t.split('\n');o.textContent=q.get('head')?h+' packed='+b.length:t+'\nEND'}).catch(e=>o.textContent='ERR '+e);
+({dem,lc,osm})[WHAT]().then(async t=>{const[h,b]=t.split('\n');if(q.get('drop')){const r=await fetch('https://dig-store.brandon-gamblen.workers.dev/drop/'+(q.get('name')||WHAT),{method:'PUT',headers:{'X-Drop':q.get('drop')},body:t});o.textContent=h+' packed='+b.length+' drop '+r.status+' '+await r.text();return}o.textContent=q.get('head')?h+' packed='+b.length:t+'\nEND'}).catch(e=>o.textContent='ERR '+e);
 </script></body></html>
