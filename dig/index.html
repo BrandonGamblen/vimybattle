@@ -920,11 +920,11 @@ function bunkRoof(c,yaw){const g=new THREE.Group(),logM=mat(0x4a3b28),dirt=mat(0
  for(let k=0;k<6;k++){const l=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.42,5),logM);l.rotation.z=Math.PI/2;l.position.set(0,0,-.13+k*.052);g.add(l)}
  const e=new THREE.Mesh(new THREE.BoxGeometry(.4,.018,.28),dirt);e.position.set(0,.016,0);g.add(e);for(let k=0;k<5;k++){const sb=new THREE.Mesh(new THREE.BoxGeometry(.07,.022,.035),mat(0x6b5f44));sb.position.set(-.15+k*.075,.034,.13);g.add(sb)}
  g.position.set(cx,y,cz);g.rotation.y=Math.atan2(-bk[0],-bk[1]);g.traverse(o=>o.raycast=()=>{});scene.add(g);c.roof=g;BUNKS.push(c)}
-function bunkStep(u,dt){const B=u.bunk;if(!B)return;if(u.moving||!u.ent||!u.alive){u.bunk=null;return}B.p+=dt/(u.T.dig*2);u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}
+function bunkStep(u,dt){const B=u.bunk;if(!B)return;if(u.moving||!u.ent||!u.alive){u.bunk=null;return}B.p+=dt/(u.T.dig*3);u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}
  if(B.p>=1){B.c.bunk=true;bunkRoof(B.c,u.face!=null?u.face:u.yaw);u.bunk=null;if(u.side===0&&u.call)radio(u,u.call+', bunker complete, overhead cover, out.')}}
 function trenchStep(u,dt){bunkStep(u,dt);const T0=u.trench;if(!T0||u.digging||u.moving)return;const dep=dD(u);
  if(T0.q.length){T0.p+=dt/(u.T.dig*.8);const[a,b]=T0.q[0],c=getPit(a,b,true);setPit(c,dep,Math.min(1,T0.p));if(T0.p>=1){T0.q.shift();T0.p=0}u.noise=2;if(u.side===0||vis[0].has(u)){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}return}
- const c=getPit(...cellOf(u.x,u.z));if(c&&!c.dug){T0.p+=dt/(u.T.dig*1.5);if(T0.p>=1){buildDugout(c,u.side,u.yaw);u.trench=null;if(u.side===0&&u.call)radio(u,u.call+', dugout complete, dug in, out.')}}else u.trench=null}
+ const c=getPit(...cellOf(u.x,u.z));if(c&&!c.dug){T0.p+=dt/(u.T.dig*2.25);if(T0.p>=1){buildDugout(c,u.side,u.yaw);u.trench=null;if(u.side===0&&u.call)radio(u,u.call+', dugout complete, dug in, out.')}}else u.trench=null}
 function surfaceSap(u,force){if(!u.under||u.route||u.tunTo||(u.cpath&&!force))return;if(!u.tn||u.tn.branch||force||u.cpath){u.cpath=null;u.x=snapC(u.x);u.z=snapC(u.z);const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,false);if(!(c&&c.p>0)){tunnels.push({side:u.side,pts:[{x:u.x,z:u.z}],len:0,exit:false,dirty:true,y:TUNL});getPit(ci,cj,true);TUNDIRTY=true}u.under=false;u.tn=null;startDig(u);return}const tn=u.tn;if(u.ti===0){u.under=false;u.tn=null;return}const h=tn.pts[tn.pts.length-1];u.x=h.x;u.z=h.z;if(!tn.exit){tn.exit=true;tn.dirty=true;const[ci,cj]=cellOf(h.x,h.z);getPit(ci,cj,true)}u.under=false;u.tn=null;startDig(u)}
 function dD(u){return INF.includes(u.t)?.14:u.t==='A'?.15:u.t==='R'?.17:u.t==='B'?.2:u.t==='H'?.1:.8*u.T.h}
 function digStep(u){const[ci,cj]=cellOf(u.x,u.z),c=getPit(ci,cj,true);if(INF.includes(u.t)&&c.slots==null&&!(c.p>0)){c.slots=faceOf(u,true);c.n=SEC.includes(u.t)?4:1}u.pitC=c;setPit(c,dD(u),u.digP)}
@@ -1041,7 +1041,8 @@ function aimOK(u,x,z,need){u.aimAt=[x,z];let d=Math.atan2(x-u.x,z-u.z)-u.yaw;d=M
 function rnd(u,p){if(p===u.forceP&&u.side===0){if(!u.fm)radio(u,'Zero, '+u.call+', shot, over.');u.fm=1;return}if(p===u.forceP){u.fm=(u.fm||6)-1;if(u.fm<=0){u.forceP=null;u.fm=0;if(u.side===0)radio(u,u.call+', rounds complete, out.',{v:1})}}else if(!p.T)p.rds=(p.rds||0)+1}
 function rangeF(d,eff,max){return d<=eff?1:d>=max?.03:1-.97*(d-eff)/(max-eff)}
 function wpnFor(u,e){if(e.T.air)return{eff:3,max:5,min:0,k:'rifle',mul:1};if(u.t==='A')return e.T.veh?{eff:120,max:200,min:0,k:'cannon',mul:1}:{eff:100,max:150,min:0,k:'rifle',mul:.5};if(u.T.at)return e.T.veh?{eff:60,max:100,min:7,k:'at',mul:3}:{eff:50,max:70,min:0,k:'rifle',mul:.5};return{eff:u.T.eff||u.T.range,max:u.T.range,min:u.T.min||0,k:'rifle',mul:1}}
-function fire(u,dt){if(!u.T.fire||u.under||u.shelter||u.crawl)return;u.cd-=dt;if(u.hold&&!u.forceT&&!u.forceP)return;
+const FDIG=.5;// share of the team on the guns while the rest dig
+function fire(u,dt){if(!u.T.fire||u.under||u.shelter||u.crawl)return;u.cd-=dt*(digBusy(u)?FDIG:1);if(u.hold&&!u.forceT&&!u.forceP)return;
  if(u.mortar){if(u.moving){u.mset=5;return}if(u.mset>0){u.mset-=dt;return}if(u.cd>0)return;let p=null,bd=1e9;
   const ok=(x,z)=>{const d=Math.hypot(x-u.x,z-u.z);return d>=MMIN&&d<=MR?d:0};
   if(u.forceT&&u.forceT.alive&&!u.forceT.T.air&&vis[u.side].has(u.forceT)&&ok(u.forceT.x,u.forceT.z))p=u.forceT;else if(u.forceP&&ok(u.forceP.x,u.forceP.z))p=u.forceP;
@@ -1256,7 +1257,7 @@ function stepUnit(u,dt){if(u.T.drone&&GST){if(u.nx!=null){const k=Math.min(1,dt*
   if(u.under){u.moving=true;u.ent=false;return}}
  if(u.under){u.moving=false;u.ent=false;return}
  if((u.digging||u.tunTo)&&(u.side===0||vis[0].has(u))){u.sdT=(u.sdT||0)-dt;if(u.sdT<=0){u.sdT=1.8+Math.random()*.6;sfx('dig',u.x,u.z)}}
- raidStep(u);trenchStep(u,dt);if(u.t==='B')cpStep(u,dt);if(u.digging){u.digP=Math.min(1,u.digP+dt/u.T.dig);digStep(u);if(u.digP>=1){u.digging=false;if(u.side===0&&u.call)radio(u,u.call+', dug in, out.',{v:u.T.sigs?0:1})}}
+ raidStep(u);trenchStep(u,dt);if(u.t==='B')cpStep(u,dt);if(u.digging){u.digP=Math.min(1,u.digP+dt/(u.T.dig*1.5));digStep(u);if(u.digP>=1){u.digging=false;if(u.side===0&&u.call)radio(u,u.call+', dug in, out.',{v:u.T.sigs?0:1})}}
  let moving=false;
  if(u.dest&&!(u.am&&hasTargetInRange(u))){const dx=u.dest[0]-u.x,dz=u.dest[1]-u.z,d=Math.hypot(dx,dz);
   if(d<.3){u.dest=u.wps&&u.wps.length?u.wps.shift():null;if(!u.dest&&!u.T.air){if(u.goal){u.x=u.goal[0];u.z=u.goal[1];u.goal=null}const c=getPit(...cellOf(u.x,u.z));if(c&&c.p>.3&&u.T.dig)startDig(u);if(u.tunAfter){const a=u.tunAfter;u.tunAfter=null;if(Math.hypot(a.ex-u.x,a.ez-u.z)<1.6){u.x=a.ex;u.z=a.ez;u.under=true;u.ent=false;u.digging=false;startTunnel(u,a.x,a.z)}}}}else{const k=kindAt(u.x,u.z);const sp=(u.crawl?.4:1)*u.T.speed*(u.T.air||bridgeAt(u.x,u.z)?1:k===2?(inFordX(u.x)?.22:.15):k===1?.6:1);const s=Math.min(d,sp*dt),nx=u.x+dx/d*s,nz=u.z+dz/d*s;const onBr=!u.T.air&&bridgeAt(u.x,u.z),offBr=onBr&&!bridgeAt(nx,nz)&&rivD(nx,nz)<2.6&&!inFordX(nx);if(offBr||!u.T.air&&!bridgeAt(nx,nz)&&!bridgeAt(u.x,u.z)&&(rivD(nx,nz)<2.6&&!inFordX(nx)&&rivD(u.x,u.z)>=2.6||Math.abs(hAt(nx,nz)-hAt(u.x,u.z))>s*2.5+.04)){u.stuck=(u.stuck||0)+dt;if(u.stuck>1){u.stuck=0;rescueRiver(u);const f=u.wps&&u.wps.length?u.wps[u.wps.length-1]:u.dest;routeSet(u,f[0],f[1])}}else{u.stuck=0;u.x=nx;u.z=nz}u.yaw=Math.atan2(dx,dz);moving=true;u.txT=3;if(u.T.setup)u.setupLeft=u.T.setup}}
