@@ -23,7 +23,7 @@ async function dem(){const ST=+(q.get('dem')||30),N=Math.round(KM*1000/ST)+1,Z=1
  const base=Math.floor(mn),q16=new Int16Array(N*N);for(let j=0;j<N;j++){let prev=0;for(let i=0;i<N;i++){const v=Math.round((h[j*N+i]-base)*2);q16[j*N+i]=v-prev;prev=v}}
  return `DEM N=${N} step=${ST} base=${base} min=${mn.toFixed(1)} max=${mx.toFixed(1)} unit=0.5m rowdelta int16le gzip b64\n`+await gz(new Uint8Array(q16.buffer))}
 async function lc(){const ST=+(q.get('lc')||10),N=Math.round(KM*1000/ST);
- const tiff=await GeoTIFF.fromUrl('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N42W081_Map.tif'),img=await tiff.getImage(),[ox,oy]=img.getOrigin(),[rx,ry]=img.getResolution();
+ const tiff=await GeoTIFF.fromUrl('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_'+(q.get('tile')||'N42W081')+'_Map.tif'),img=await tiff.getImage(),[ox,oy]=img.getOrigin(),[rx,ry]=img.getResolution();
  const[la0,lo0]=ll(0,0,ST,N),[la1,lo1]=ll(N-1,N-1,ST,N),pad=.002,px0=Math.floor((lo0-pad-ox)/rx),px1=Math.ceil((lo1+pad-ox)/rx),py0=Math.floor((la0+pad-oy)/ry),py1=Math.ceil((la1-pad-oy)/ry);
  const R=await img.readRasters({window:[px0,py0,px1,py1]}),A=R[0],w=px1-px0,out=new Uint8Array(N*N);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const[la,lo]=ll(i,j,ST,N),x=Math.floor((lo-ox)/rx)-px0,y=Math.floor((la-oy)/ry)-py0;out[j*N+i]=A[y*w+x]||0}
