@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Terrain survey</title><style>body{margin:0;background:#111;color:#ddd;font:13px monospace}canvas{display:block}</style><canvas id="c"></canvas><pre id="o">working</pre><script>
+const q=new URLSearchParams(location.search),LAT=+q.get('lat'),LON=+q.get('lon'),Z=+(q.get('z')||12),NT=+(q.get('n')||5),MAPO=+(q.get('mix')||0),R=+(q.get('r')||10);
+const n2=2**Z,tx=(LON+180)/360*n2,ty=(1-Math.asinh(Math.tan(LAT*Math.PI/180))/Math.PI)/2*n2,x0=Math.floor(tx-NT/2+.5),y0=Math.floor(ty-NT/2+.5),S=NT*256,c=document.getElementById('c');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true});
+const ll=(px,py)=>[Math.atan(Math.sinh(Math.PI*(1-2*(y0+py/256)/n2)))*180/Math.PI,(x0+px/256)/n2*360-180],mpp=156543.03*Math.cos(LAT*Math.PI/180)/n2;
+const load=async(u,a)=>{const im=new Image();im.crossOrigin='anonymous';im.src=u;await im.decode();return im};
+(async()=>{const T=[];for(let i=0;i<NT;i++)for(let j=0;j<NT;j++)T.push([i,j]);
+ await Promise.all(T.map(async([i,j])=>g.drawImage(await load(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${Z}/${x0+i}/${y0+j}.png`),i*256,j*256)));
+ const D=g.getImageData(0,0,S,S).data,H=new Float32Array(S*S);for(let k=0;k<S*S;k++)H[k]=D[k*4]*256+D[k*4+1]+D[k*4+2]/256-32768;let mn=1e9,mx=-1e9;for(const h of H){mn=Math.min(mn,h);mx=Math.max(mx,h)}
+ const I=g.createImageData(S,S);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x,h=H[k],dx=(H[y*S+Math.min(S-1,x+1)]-H[y*S+Math.max(0,x-1)])/(2*mpp),dy=(H[Math.min(S-1,y+1)*S+x]-H[Math.max(0,y-1)*S+x])/(2*mpp),s=Math.max(.15,Math.min(1.25,.75+(dx+dy)*1.1)),t=(h-mn)/(mx-mn),C=[90+150*t,120+70*t,70+120*t];for(let b=0;b<3;b++)I.data[k*4+b]=C[b]*s;I.data[k*4+3]=255}g.putImageData(I,0,0);
+ if(MAPO)try{g.globalAlpha=MAPO;await Promise.all(T.map(async([i,j])=>g.drawImage(await load(`https://tile.openstreetmap.org/${Z}/${x0+i}/${y0+j}.png`),i*256,j*256)));g.globalAlpha=1}catch(e){g.globalAlpha=1;document.title='no osm'}
+ // best 2 km windows by relief, spaced apart
+ const w=Math.round(2000/mpp),st=Math.max(2,Math.round(w/6)),L=[];for(let y=0;y+w<S;y+=st)for(let x=0;x+w<S;x+=st){let a=1e9,b=-1e9;for(let v=0;v<=w;v+=2)for(let u=0;u<=w;u+=2){const h=H[(y+v)*S+x+u];a=Math.min(a,h);b=Math.max(b,h)}L.push([b-a,x+w/2,y+w/2,a,b])}L.sort((p,r)=>r[0]-p[0]);const K=[];for(const e of L){if(K.length>=R)break;if(K.every(k=>Math.hypot(k[1]-e[1],k[2]-e[2])>w*1.3))K.push(e)}
+ g.font='bold 16px monospace';g.lineWidth=2;K.forEach((e,i)=>{g.strokeStyle='#ff0';g.strokeRect(e[1]-w/2,e[2]-w/2,w,w);g.fillStyle='#ff0';g.fillText(i+1,e[1]-w/2+3,e[2]-w/2+16)});
+ const P=(q.get('pts')||'').split(';').filter(Boolean).map(s=>s.split(','));const res=[];for(const[nm,la,lo]of P){const px=((+lo+180)/360*n2-x0)*256,py=((1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*n2-y0)*256;g.strokeStyle='#0ff';g.strokeRect(px-w/2,py-w/2,w,w);g.fillStyle='#0ff';g.fillText(nm,px-w/2,py-w/2-4);let a=1e9,b=-1e9;for(let v=-w/2|0;v<=w/2;v++)for(let u=-w/2|0;u<=w/2;u++){const h=H[(py+v|0)*S+(px+u|0)];if(h!=null){a=Math.min(a,h);b=Math.max(b,h)}}res.push(`${nm} ${la},${lo} low ${a.toFixed(0)} high ${b.toFixed(0)} relief ${(b-a).toFixed(0)}`)}
+ document.getElementById('o').textContent=`mpp ${mpp.toFixed(1)} min ${mn.toFixed(0)} max ${mx.toFixed(0)}\n`+res.join('\n')+'\n'+K.map((e,i)=>{const[a,b]=ll(e[1],e[2]);return `#${i+1} ${a.toFixed(4)},${b.toFixed(4)} low ${e[3].toFixed(0)} high ${e[4].toFixed(0)} relief ${e[0].toFixed(0)} m`}).join('\n')+'\nDONE';
+})().catch(e=>document.getElementById('o').textContent='ERR '+e)
+</script>
