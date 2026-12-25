@@ -406,13 +406,19 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
   for(const[a,b,e,g]of[[x1-TW,z1-TW,x1+TW,z1-TW],[x1+TW,z1-TW,x1+TW,z1+TW],[x1+TW,z1+TW,x1-TW,z1+TW],[x1-TW,z1+TW,x1-TW,z1-TW]])wall(a,b,e,g,cc,top)}}
  const G=new THREE.Group(),fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.Float32BufferAttribute(fp,3));G.add(new THREE.Mesh(fg,tubeMat));
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));G.add(new THREE.LineSegments(lg,tunEdge));
- {const sp=[],bp=[],sy=(x,z)=>hAt(x,z)+.05;for(const k of L0){const i=Math.floor(k/CK),j=k%CK,cx=X(i)+.5,cz=Z(j)+.5;
-   for(const[di,dj]of[[1,0],[0,1]])if(L0.has(k2(i+di,j+dj))){const nx=cx+di,nz=cz+dj;for(let q=0;q<4;q++){const x0=cx+di*q/4,z0=cz+dj*q/4,x1=cx+di*(q+1)/4,z1=cz+dj*(q+1)/4;sp.push(x0,sy(x0,z0),z0,x1,sy(x1,z1),z1)}}
+ {const sp=[],bp=[],da=[],db=[],sy=(x,z)=>hAt(x,z)+.05;
+  // one flat dash per cell along the tunnel, with a wider dark one under it so it reads on pale roofs as well as on dark ground
+  const dash=(o,x0,z0,di,dj,a,b,w)=>{const A=(t,s)=>{const x=x0+di*t-dj*s,z=z0+dj*t+di*s;return[x,sy(x,z)+.02,z]},p=A(a,-w),q=A(b,-w),r=A(b,w),t=A(a,w);o.push(...p,...q,...r,...p,...r,...t)};
+ for(const k of L0){const i=Math.floor(k/CK),j=k%CK,cx=X(i)+.5,cz=Z(j)+.5;
+   for(const[di,dj]of[[1,0],[0,1]])if(L0.has(k2(i+di,j+dj))){const nx=cx+di,nz=cz+dj;for(let q=0;q<4;q++){const x0=cx+di*q/4,z0=cz+dj*q/4,x1=cx+di*(q+1)/4,z1=cz+dj*(q+1)/4;sp.push(x0,sy(x0,z0),z0,x1,sy(x1,z1),z1)}dash(db,cx,cz,di,dj,.12,.88,.17);dash(da,cx,cz,di,dj,.18,.82,.1)}
    if(TOP.has(k)||DUGOUTS.some(d=>d.dug&&d.dug.tn.side===0&&d.ci===i&&d.cj===j)){const x0=X(i)+.06,x1=X(i+1)-.06,z0=Z(j)+.06,z1=Z(j+1)-.06,C=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];for(let q=0;q<4;q++){const a=C[q],b=C[(q+1)%4];bp.push(a[0],sy(a[0],a[1])+.02,a[1],b[0],sy(b[0],b[1])+.02,b[1])}}}
-  if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));const l=new THREE.LineSegments(g,tunTrace);l.computeLineDistances();l.renderOrder=4;G.add(l)}
-  if(bp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));const l=new THREE.LineSegments(g,tunPort);l.renderOrder=4;G.add(l)}}
+  for(const[o,m,r]of[[db,tunDashB,7],[da,tunDashA,9]])if(o.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o,3));const q=new THREE.Mesh(g,m);q.renderOrder=r;G.add(q)}
+  if(sp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));const l=new THREE.LineSegments(g,tunTrace);l.computeLineDistances();l.renderOrder=8;G.add(l)}
+  if(bp.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(bp,3));const l=new THREE.LineSegments(g,tunPort);l.renderOrder=9;G.add(l)}}
  TUNG=G;scene.add(G)}
-const tunTrace=new THREE.LineDashedMaterial({color:0x9dff6a,dashSize:.22,gapSize:.14,transparent:true,opacity:.95}),tunPort=new THREE.LineBasicMaterial({color:0xd8ff9a});
+// your tunnels are always visible from above: drawn over buildings, trees and terrain
+const tunTrace=new THREE.LineBasicMaterial({color:0xffe95a,transparent:true,opacity:.7,depthTest:false}),tunPort=new THREE.LineBasicMaterial({color:0xffe95a,transparent:true,depthTest:false}),
+ tunDashA=new THREE.MeshBasicMaterial({color:0xffe95a,side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false}),tunDashB=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,transparent:true,opacity:.8,depthTest:false,depthWrite:false});
 let uAuto=false;
 function setUview(v){uview=v;const m=terrain.material;m.transparent=v;m.opacity=v?.28:1;m.depthWrite=!v;m.needsUpdate=true;wireMat.opacity=v?.12:.3;$('bUnder').classList.toggle('on',v)}
 let geoDirty=false;
@@ -874,11 +880,11 @@ if(BOB)bobWorld();
 setupUnits();
 function homeCam(){if(BOB&&!BOBT){povOff();tgt.set(0,3,0);dist=320;pitch=.8;yaw=0;camGoal=null;return}povOff();const b=base[0],L=Math.hypot(b.x,b.z)||1,ux=-b.x/L,uz=-b.z/L;tgt.set(b.x+ux*16,hAt(b.x+ux*16,b.z+uz*16),b.z+uz*16);dist=48;pitch=.62;yaw=Math.atan2(b.x,b.z);camGoal=null}
 function rebuildUnits(){for(const u of units){if(u.ub)for(const m of u.ub)scene.remove(m);scene.remove(u.mesh,u.drop,u.icon.sp);if(u.link)scene.remove(u.link)}clearWrecks();units.length=0;uid=0;sel.clear();SUP.stock=[SUP.MAX,SUP.MAX];AIA.ph='idle';Object.assign(FLK,{ph:'idle',plan:'',wp:0,b:0,bpts:null,vb:-1,hold:0,k:0,dug:false,fr:null,rc:null,pick:'',flet:null,loe:null,ld:null,ent:null,ent0:false});for(const p of PALLETS)scene.remove(p.mesh);PALLETS.length=0;vis[0].clear();vis[1].clear();setupUnits();assignPosts();updVis();sel.add(units.find(u=>u.side===0&&u.t==='I'));homeCam()}
-const UBG=new THREE.RingGeometry(.94,1,40);
+const UBG=new THREE.RingGeometry(.955,1,56);
 function unitBeacons(t){for(const u of units){if(u.t==='B'||u.T.drone)continue;
   if(!u.ub){if(!u.alive)continue;u.ub=[0,1].map(k=>{const m=new THREE.Mesh(UBG,new THREE.MeshBasicMaterial({color:COL[u.side],transparent:true,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-Math.PI/2;m.renderOrder=5;scene.add(m);return m})}
   const show=u.alive&&!u.under&&!u.cpDug&&(u.side===0||vis[0].has(u)),tx=u.txT>0||u.burst>0,per=tx?1:3;
-  u.ub.forEach((m,k)=>{if(!show){m.visible=false;if(!u.alive){scene.remove(m);m.material.dispose()}return}m.visible=true;const p=(t/per+k/2+(u.id%7)/7)%1;m.position.set(u.x,u.mesh.position.y+.06,u.z);m.scale.setScalar(.15+p*(tx?3.5:2.2));m.material.opacity=(1-p)*(tx?.75:.3)});
+  u.ub.forEach((m,k)=>{if(!show){m.visible=false;if(!u.alive){scene.remove(m);m.material.dispose()}return}m.visible=true;const p=(t/per+k/2+(u.id%7)/7)%1;m.position.set(u.x,u.mesh.position.y+.06,u.z);m.scale.setScalar(.15+p*(tx?7.15:4.55));m.material.opacity=(1-p)*(tx?.75:.3)});
   if(!u.alive)u.ub=null}}
 const ROOF=[],roofM=[new THREE.LineDashedMaterial({color:0xe8ffe8,dashSize:.12,gapSize:.1,transparent:true,opacity:.75,depthTest:false}),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.95,depthTest:false})];
 const NKG={helm:new THREE.SphereGeometry(.017,8,5,0,Math.PI*2,0,Math.PI/2),face:new THREE.SphereGeometry(.011,6,5),bar:new THREE.CylinderGeometry(.0035,.0035,.11,5).rotateX(Math.PI/2).translate(0,0,.06),dark:new THREE.MeshBasicMaterial({color:0x061006})};
@@ -1760,8 +1766,8 @@ function loop(now){const dt=Math.min(.15,(now-last)/1000);last=now;
   for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.ttl-=dt;f.o.material.opacity=Math.max(0,f.ttl/f.max);if(f.grow){const k=1+f.grow*(1-f.ttl/f.max);if(f.spr)f.o.scale.setScalar(f.spr*k);else if(f.o.userData.s0)f.o.scale.setScalar(f.o.userData.s0*k);else{f.o.userData.s0=f.o.scale.x;f.o.scale.setScalar(f.o.scale.x*k)}}if(f.rise)f.o.position.y+=f.rise*dt;if(f.ttl<=0){scene.remove(f.o);if(f.o.isMesh&&f.o.geometry!==RINGG)f.o.geometry.dispose();f.o.material.dispose();effects.splice(i,1)}}}
  if(geoDirty){refreshGeo();refreshWire();geoDirty=false}
  if(TUNDIRTY||tunnels.some(tn=>tn.side===0&&tn.dirty)){TUNDIRTY=false;buildTunnels()}
- for(const tn of tunnels)if(tn.side===0&&tn.dirty){tn.dirty=false;if(!tn.line){tn.line=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineDashedMaterial({color:0xb6ffb6,dashSize:.6,gapSize:.3}));scene.add(tn.line)}tn.line.geometry.setFromPoints(tn.pts.map(q=>new THREE.Vector3(q.x,hAt(q.x,q.z)+.3,q.z)));tn.line.computeLineDistances()}
- for(const u of units)if(u.alive&&u.side===0&&u.tunTo){if(!u.headM){u.headM=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:0xb6ffb6,side:THREE.DoubleSide,transparent:true}));u.headM.rotation.x=-Math.PI/2;scene.add(u.headM)}u.headM.visible=true;u.headM.position.set(u.x,hAt(u.x,u.z)+.35,u.z);u.headM.scale.setScalar(1+.4*Math.sin(now/150));u.headM.material.opacity=.6+.4*Math.sin(now/150)}else if(u.headM)u.headM.visible=false;
+ for(const tn of tunnels)tn.dirty=false;
+ for(const u of units)if(u.alive&&u.side===0&&u.tunTo){if(!u.headM){u.headM=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:0xffe95a,side:THREE.DoubleSide,transparent:true,depthTest:false}));u.headM.renderOrder=9;u.headM.rotation.x=-Math.PI/2;scene.add(u.headM)}u.headM.visible=true;u.headM.position.set(u.x,hAt(u.x,u.z)+.35,u.z);u.headM.scale.setScalar(1+.4*Math.sin(now/150));u.headM.material.opacity=.6+.4*Math.sin(now/150)}else if(u.headM)u.headM.visible=false;
  for(const u of units){if(!u.alive)continue;const show=u.side===0||vis[0].has(u);u.mesh.visible=show&&(!u.under||u.side===0)&&!u.cpDug&&!u.inRub;u.icon.sp.visible=show;u.drop.visible=show&&!u.under;u.icon.sp.material.opacity=u.under?.55:1;if(!show)continue;
   let y=u.under?floorAt(u.x,u.z):u.shelter?floorAt(u.x,u.z):u.fy();{const pc=INF.includes(u.t)&&!u.under&&getPit(...cellOf(u.x,u.z));if(pc&&pc.slots!=null){y=u.fy()-.14*Math.min(1,pc.p);if(u.mesh.userData.tube)u.mesh.userData.tube.position.y=.14*Math.min(1,pc.p);if(pc.camoG){const cm=!!u.camo&&u.ent;pc.camoG.visible=cm;for(const b of pc.berms)b.material=bermM[cm?1:0];for(const v of pc.covs)v.material=covM[cm?1:0]}}}const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
   if(fp&&!u.under&&!u.ent&&!bridgeAt(u.x,u.z)){const sn=Math.sin(u.yaw),cs=Math.cos(u.yaw),[L,Wd]=fp,hh=(dx,dz)=>hAt(cl(u.x+dx,-HW,HW),cl(u.z+dz,-HW,HW)),hf=hh(sn*L,cs*L),hb=hh(-sn*L,-cs*L),hr=hh(cs*Wd,-sn*Wd),hl=hh(-cs*Wd,sn*Wd);
@@ -1779,7 +1785,7 @@ updVis();
 sel.add(units.find(u=>u.side===0&&u.t==='I'));
 document.fonts&&document.fonts.ready.then(()=>{for(const u of units)u.icon.key=''});
 requestAnimationFrame(loop);
-window.__act=act;window.__game={aud:()=>({AC,master,buzz,vBusy,n:Object.keys(VOXB).length}),audR:audioReset,flk:()=>FLK,seen0:()=>[...vis[0]].map(u=>u.id),grid:()=>{const N=200,o={h:[],t:[],b:[]};for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-99.5,z=j-99.5,k=mcell(x,z);o.h.push(+hAt(x,z).toFixed(2));o.t.push(k>=0?MT[k]:0);o.b.push(k>=0?MB[k]:0)}return o},rec:()=>REC,end:(w)=>endGame(w,'test'),vox:()=>({VOXB,toPhr,VOX}),samp:()=>SAMP,snd:()=>({AC,getBuf,VARIANTS}),los,updVis,comms:()=>comms(),crater,route:(u,x,z)=>moveTo(u,x,z),units,startDig,startTunnel,sel,tunnels,cam(x,z,d,p,yw){tgt.set(x,hAt(x,z),z);dist=d;pitch=p;if(yw!==undefined)yaw=yw},get clock(){return clock}};
+window.__act=act;window.__game={tun:()=>tunnels,aud:()=>({AC,master,buzz,vBusy,n:Object.keys(VOXB).length}),audR:audioReset,flk:()=>FLK,seen0:()=>[...vis[0]].map(u=>u.id),grid:()=>{const N=200,o={h:[],t:[],b:[]};for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-99.5,z=j-99.5,k=mcell(x,z);o.h.push(+hAt(x,z).toFixed(2));o.t.push(k>=0?MT[k]:0);o.b.push(k>=0?MB[k]:0)}return o},rec:()=>REC,end:(w)=>endGame(w,'test'),vox:()=>({VOXB,toPhr,VOX}),samp:()=>SAMP,snd:()=>({AC,getBuf,VARIANTS}),los,updVis,comms:()=>comms(),crater,route:(u,x,z)=>moveTo(u,x,z),units,startDig,startTunnel,sel,tunnels,cam(x,z,d,p,yw){tgt.set(x,hAt(x,z),z);dist=d;pitch=p;if(yw!==undefined)yaw=yw},get clock(){return clock}};
 }
 
 };
