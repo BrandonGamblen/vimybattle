@@ -282,29 +282,20 @@ const camera=new THREE.PerspectiveCamera(45,1,0.5,MY?2600:1600);
 scene.add(new THREE.AmbientLight(0xffffff,0.55));
 const sun=new THREE.DirectionalLight(0xffffff,0.85);sun.position.set(30,60,20);scene.add(sun);
 
-// Ground: one shared set of points (5 m apart), drawn as square tiles. Each tile picks its own detail from its distance to the camera
-// and lines its edges up with coarser neighbours, so no gaps show. Digging and craters re-upload only the rows that changed.
-const GI0=MY?600:0,GI1=MY?1400:N,GW=GI1-GI0+1,GN=GW*(N+1),pdx=(i,j)=>j*GW+i-GI0;// drawn columns, and a drawn point's number
-const pos=new Float32Array(GN*3),col=new Uint8Array(GN*3);
-for(let j=0;j<=N;j++)for(let i=GI0;i<=GI1;i++){const k=pdx(i,j);pos[k*3]=-W/2+i*CS;pos[k*3+2]=-W/2+j*CS}
-const PMASK=new Uint8Array(H.length),HTOP=new Float32Array(H.length),rh=k=>PMASK[k]?HTOP[k]:H[k];
-const posA=new THREE.BufferAttribute(pos,3),colA=new THREE.BufferAttribute(col,3,true);let geoAll=true;const GD=[1e9,-1];// rows that may have changed since the last redraw
-function gDirty(z,R){if(z==null){GD[0]=0;GD[1]=1e9}else{GD[0]=Math.min(GD[0],Math.floor((z-R+HW)/CS)-1);GD[1]=Math.max(GD[1],Math.ceil((z+R+HW)/CS)+1)}geoDirty=true}
+// Ground: square tiles, each with its own small set of points, so a graphics chip only ever handles the points a tile really uses.
+// A tile picks its detail by distance and lines its edges up with coarser neighbours. The 10 m grid is painted by the ground's shader.
+const GI0=MY?600:0,GI1=MY?1400:N,PMASK=new Uint8Array(H.length),HTOP=new Float32Array(H.length),rh=k=>PMASK[k]?HTOP[k]:H[k];
 const TQ=MY?80:40,TN=Math.ceil(N/TQ),TX=Math.ceil((GI1-GI0)/TQ),TILES=[];
-function vColor(k){const i=k%GW,j=(k/GW)|0,q=idx(i+GI0,j),h=pos[k*3+1],dug=H0[q]-h,K=KIND[q];let r,g,b;const sl=Math.max(i<GW-1?Math.abs(h-pos[k*3+4]):0,j<N?Math.abs(h-pos[(k+GW)*3+1]):0)/CS;
+function vCol(i,j,h,C,o){const q=idx(i,j),dug=H0[q]-h,K=KIND[q];let r,g,b;const sl=Math.max(i<GI1?Math.abs(h-rh(q+1)):0,j<N?Math.abs(h-rh(q+N+1)):0)/CS;
  if(dug>0.3){r=0.03;g=0.06;b=0.02}else if(MY){const t=h/47;if(K===2){r=.03;g=.3;b=.4}else if(K===4){r=.05;g=.055;b=.06}else if(sl>.55){r=.3;g=.35;b=.29}else if(K===1){r=.03;g=.17+.1*t;b=.04}else if(K===5){r=.17;g=.2;b=.16}else if(K===3){r=.1;g=.12;b=.1}else{r=.02+.03*t;g=.1+.18*t;b=.02}}
  else if(sl>1.6){r=0.2;g=0.24;b=0.19}else if(K===2){r=0.04;g=0.26;b=0.29}else if(K===1){if(LEAF){r=0.03;g=0.2;b=0.03}else{r=0.07;g=0.12;b=0.05}}else if(K===3){r=0.1;g=0.12;b=0.1}else{r=0.01;g=cl(0.07+0.035*h,0.03,0.35);b=0.01}
- col[k*3]=Math.round(r*255);col[k*3+1]=Math.round(g*255);col[k*3+2]=Math.round(b*255)}
-function tileBounds(t){let a=1e9,b=-1e9;for(let j=t.j0;j<=t.j1;j++)for(let i=t.i0;i<=t.i1;i++){const h=pos[pdx(i,j)*3+1];if(h<a)a=h;if(h>b)b=h}const w=(t.i1-t.i0)*CS/2,d=(t.j1-t.j0)*CS/2;t.c.set(-W/2+(t.i0+t.i1)*CS/2,(a+b)/2,-W/2+(t.j0+t.j1)*CS/2);t.sph.center.copy(t.c);t.sph.radius=Math.hypot(w,d,(b-a)/2)+.1}
-function refreshGeo(){const R=GW;let j0=1e9,j1=-1;const D=[],a0=geoAll?0:Math.max(0,GD[0]),a1=geoAll?N:Math.min(N,GD[1]);GD[0]=1e9;GD[1]=-1;for(let j=a0;j<=a1;j++)for(let i=GI0;i<=GI1;i++){const k=pdx(i,j),h=rh(idx(i,j));if(geoAll||pos[k*3+1]!==h){pos[k*3+1]=h;if(!geoAll)D.push(k);if(j<j0)j0=j;if(j>j1)j1=j}}
- if(j1<0)return;if(geoAll){for(let k=0;k<GN;k++)vColor(k);posA.updateRange.count=colA.updateRange.count=-1}
- else{for(const k of D){vColor(k);if(k%R)vColor(k-1);if(k>=R)vColor(k-R)}j0=Math.max(0,j0-1);
-  // changes made before the last upload went out are kept in the range
-  for(const a of[posA,colA]){const u=a.updateRange;let q0=j0,q1=j1;if(a.pend){if(u.count<0){q0=0;q1=N}else{q0=Math.min(q0,u.offset/3/R);q1=Math.max(q1,(u.offset+u.count)/3/R-1)}}u.offset=q0*R*3;u.count=(q1-q0+1)*R*3}}
- posA.needsUpdate=colA.needsUpdate=true;posA.pend=colA.pend=true;for(const t of TILES)if(geoAll||t.j0<=j1&&t.j1>=j0)tileBounds(t);geoAll=false}
-posA.onUpload(function(){posA.pend=false});colA.onUpload(function(){colA.pend=false});
-refreshGeo();
-refreshGeo();
+ C[o]=Math.round(r*255);C[o+1]=Math.round(g*255);C[o+2]=Math.round(b*255)}
+function tileBounds(t){let a=1e9,b=-1e9;const st=MY?4:1;for(let j=t.j0;j<=t.j1;j+=st)for(let i=t.i0;i<=t.i1;i+=st){const h=rh(idx(i,j));if(h<a)a=h;if(h>b)b=h}const w=(t.i1-t.i0)*CS/2,d=(t.j1-t.j0)*CS/2;t.c.set(-W/2+(t.i0+t.i1)*CS/2,(a+b)/2,-W/2+(t.j0+t.j1)*CS/2);t.sph.center.copy(t.c);t.sph.radius=Math.hypot(w,d,(b-a)/2)+(MY?1.5:.1)}
+// points of a tile at detail s (kept once made; refilled when the ground there changes)
+function tileGeo(t,s){let e=t.G[s];if(!e){const nx=(t.i1-t.i0)/s+1,nz=(t.j1-t.j0)/s+1,P=new Float32Array(nx*nz*3),C=new Uint8Array(nx*nz*3),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3,true));g.boundingSphere=t.sph;e=t.G[s]={g,P,C,old:true,key:''}}
+ if(e.old){e.old=false;let o=0;for(let j=t.j0;j<=t.j1;j+=s)for(let i=t.i0;i<=t.i1;i+=s,o+=3){const h=rh(idx(i,j));e.P[o]=-W/2+i*CS;e.P[o+1]=h;e.P[o+2]=-W/2+j*CS;vCol(i,j,h,e.C,o)}e.g.attributes.position.needsUpdate=e.g.attributes.color.needsUpdate=true}return e}
+function gDirty(x,z,R){if(z==null)for(const t of TILES){t.dirty=true}else{const i0=(x-R+HW)/CS-2,i1=(x+R+HW)/CS+2,j0=(z-R+HW)/CS-2,j1=(z+R+HW)/CS+2;for(const t of TILES)if(t.i1>=i0&&t.i0<=i1&&t.j1>=j0&&t.j0<=j1)t.dirty=true}geoDirty=true}
+function refreshGeo(){for(const t of TILES)if(t.dirty){t.dirty=false;for(const k in t.G)t.G[k].old=true;tileBounds(t);if(t.lod)tileGeo(t,t.lod)}}
 {const wp=[],wi=[];let n=0;for(let x=-HW;x<=HW;x+=1){const ri=rinfo(x),y=WLV;for(const s of[-1,1])wp.push(x+ri.n[0]*2.4*s,y,ri.z+ri.n[1]*2.4*s);if(n){const b=n*2;wi.push(b-2,b-1,b,b-1,b+1,b)}n++}
  const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));wg.setIndex(wi);
  scene.add(new THREE.Mesh(wg,new THREE.MeshBasicMaterial({color:0x1d8a96,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false})));
@@ -318,20 +309,18 @@ refreshGeo();
   bridges.push({x:c.x,z:cz,n:ri.n,dir:ri.dir,len,w:c.w,y})}}
 function bridgeAt(x,z){for(const b of bridges){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.n[0]+dz*b.n[1])<b.len/2&&Math.abs(dx*b.dir[0]+dz*b.dir[1])<b.w/2+.3)return b}return null}
 const terrain=new THREE.Group();terrain.material=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0});scene.add(terrain);
-for(let b=0;b<TN;b++)for(let a=0;a<TX;a++){const t={a,b,i0:GI0+a*TQ,j0:b*TQ,i1:Math.min(GI1,GI0+(a+1)*TQ),j1:Math.min(N,(b+1)*TQ),c:new THREE.Vector3(),sph:new THREE.Sphere(),lod:0,key:''};
- for(const k of['g','w']){const g=new THREE.BufferGeometry();g.setAttribute('position',posA);if(k==='g')g.setAttribute('color',colA);g.boundingSphere=t.sph;t[k]=g}
- t.mesh=new THREE.Mesh(t.g,terrain.material);t.mesh.raycast=()=>{};terrain.add(t.mesh);tileBounds(t);TILES.push(t)}
+for(let b=0;b<TN;b++)for(let a=0;a<TX;a++){const t={a,b,i0:GI0+a*TQ,j0:b*TQ,i1:Math.min(GI1,GI0+(a+1)*TQ),j1:Math.min(N,(b+1)*TQ),c:new THREE.Vector3(),sph:new THREE.Sphere(),lod:0,G:{},dirty:false};tileBounds(t);t.mesh=new THREE.Mesh(new THREE.BufferGeometry(),terrain.material);t.mesh.raycast=()=>{};terrain.add(t.mesh);TILES.push(t)}
 const tileAt=(a,b)=>a<0||b<0||a>=TX||b>=TN?null:TILES[b*TX+a];
-// triangles (and grid lines) of one tile at detail s, its edges snapped to the detail of coarser neighbours
-function tileIndex(t){const s=t.lod,nb=(a,b)=>{const q=tileAt(a,b);return q?Math.max(s,q.lod):s},n=nb(t.a,t.b-1),o=nb(t.a,t.b+1),w=nb(t.a-1,t.b),e=nb(t.a+1,t.b),key=[s,n,o,w,e].join();if(key===t.key)return;t.key=key;
- const V=(i,j)=>{if(j===t.j0&&n>s)i=Math.round((i-t.i0)/n)*n+t.i0;else if(j===t.j1&&o>s)i=Math.round((i-t.i0)/o)*o+t.i0;if(i===t.i0&&w>s)j=Math.round((j-t.j0)/w)*w+t.j0;else if(i===t.i1&&e>s)j=Math.round((j-t.j0)/e)*e+t.j0;return pdx(Math.min(i,t.i1),Math.min(j,t.j1))};
- const I=[],L=[];for(let j=t.j0;j<t.j1;j+=s)for(let i=t.i0;i<t.i1;i+=s){const a=V(i,j),b=V(i+s,j),c=V(i,j+s),d=V(i+s,j+s);if(a!==c&&c!==b&&a!==b)I.push(a,c,b);if(b!==c&&c!==d&&b!==d)I.push(b,c,d)}
- const q=Math.max(2,s);for(let j=t.j0;j<=t.j1;j+=q)for(let i=t.i0;i<=t.i1;i+=q){if(i<t.i1&&(j<t.j1||j===N))L.push(V(i,j),V(i+q,j));if(j<t.j1&&(i<t.i1||i===N))L.push(V(i,j),V(i,j+q))}
- t.g.setIndex(I);t.w.setIndex(L)}
-// detail by distance: a step up only when its points would sit closer than about 6 pixels, with a margin so tiles do not flicker
-const LODL=MY?[1,2,4,8,16]:[1,2,4,8],LODM=MY?16:8;function tileLOD(){const px=innerHeight/(2*Math.tan(camera.fov*Math.PI/360)),p=camera.position;let ch=false;for(const t of TILES){const d=Math.max(4,p.distanceTo(t.c)-t.sph.radius);let l=1;for(const q of LODL)if(q*CS*px/d<(q>t.lod?5:7))l=Math.min(LODM,q*2);if(l!==t.lod){t.lod=l;ch=true}}if(ch)for(const t of TILES)tileIndex(t);
- for(const T of TREES.tiles){const d=p.distanceTo(T.c)-T.r;T.trunk.visible=d<(T.trunk.visible?95:85);if(MY){const f=d<45?1:d<120?.5:d<300?.22:d<620?.08:0;T.top.count=Math.round(T.n*f);T.trunk.count=T.top.count;T.top.visible=f>0;const w=f>=1?1:f>=.5?1.25:f>=.22?1.7:2.4;if(w!==T.w){T.w=w}}}
- if(MY)for(const B of BLDG.tiles){const d=p.distanceTo(B.c)-B.r;B.I.visible=d<900}}
+// triangle lists are the same for every tile with the same detail and neighbours, so they are made once and shared
+const TPL=new Map();function tileIndex(t){const s=t.lod,nb=(a,b)=>{const q=tileAt(a,b);return q?Math.max(s,q.lod):s},n=nb(t.a,t.b-1),o=nb(t.a,t.b+1),w=nb(t.a-1,t.b),e=nb(t.a+1,t.b),nx=t.i1-t.i0,nz=t.j1-t.j0,key=[nx,nz,s,n,o,w,e].join(),E=tileGeo(t,s);t.mesh.geometry=E.g;if(E.key===key)return;E.key=key;
+ let T=TPL.get(key);if(!T){const cw=nx/s+1,V=(i,j)=>{if(j===0&&n>s)i=Math.round(i/n)*n;else if(j===nz&&o>s)i=Math.round(i/o)*o;if(i===0&&w>s)j=Math.round(j/w)*w;else if(i===nx&&e>s)j=Math.round(j/e)*e;return Math.min(j,nz)/s*cw+Math.min(i,nx)/s},I=[];
+  for(let j=0;j<nz;j+=s)for(let i=0;i<nx;i+=s){const a=V(i,j),b=V(i+s,j),c=V(i,j+s),d=V(i+s,j+s);if(a!==c&&c!==b&&a!==b)I.push(a,c,b);if(b!==c&&c!==d&&b!==d)I.push(b,c,d)}T=new THREE.Uint16BufferAttribute(I,1);TPL.set(key,T)}E.g.setIndex(T)}
+// QL: drawing effort, 0 full to 3 least. It scales ground detail, tree numbers and how far away unit models are drawn. The game lowers it by itself on a slow machine.
+let QL=0;const QG=[1,1.7,2.6,4],QT=[1,.55,.3,.16],QU=[170,110,70,40];
+const LODL=MY?[1,2,4,8,16]:[1,2,4,8],LODM=MY?16:8;
+function tileLOD(){const px=innerHeight/(2*Math.tan(camera.fov*Math.PI/360))/QG[QL],p=camera.position;let ch=false;for(const t of TILES){const d=Math.max(4,p.distanceTo(t.c)-t.sph.radius);let l=1;for(const q of LODL)if(q*CS*px/d<(q>t.lod?5:7))l=Math.min(LODM,q*2);if(l!==t.lod){t.lod=l;ch=true}}if(ch)for(const t of TILES)tileIndex(t);
+ const tk=QT[QL];for(const T of TREES.tiles){const d=p.distanceTo(T.c)-T.r,f=(MY?(d<45?1:d<120?.5:d<300?.22:d<620?.08:0):d<90?1:d<220?Math.min(1,tk*1.6):tk)*(MY?[1,.85,.65,.45][QL]:1);T.top.count=Math.ceil(T.n*f);T.trunk.count=T.top.count;T.top.visible=f>0;T.trunk.visible=QL<3&&d<(T.trunk.visible?95:85)/(QL+1)}
+ if(MY)for(const B of BLDG.tiles){const d=p.distanceTo(B.c)-B.r;B.I.visible=d<[1100,900,650,420][QL];B.I.count=Math.ceil(B.L.length*(QL>1&&d>70?(d>150?(QL>2?.38:.6):QL>2?.6:.8):1))}}
 for(const t of TILES)t.lod=4;for(const t of TILES)tileIndex(t);
 // clicks: walk the ray down to the ground instead of testing every triangle
 terrain.raycast=(rc,out)=>{const o=rc.ray.origin,d=rc.ray.direction,p=new THREE.Vector3(),lim=W/2;let t0=0,t1=3000;for(const[a,b,lim]of[[o.x,d.x,MY?200:W/2],[o.z,d.z,W/2]]){if(Math.abs(b)<1e-9){if(Math.abs(a)>lim)return;continue}let u=(-lim-a)/b,v=(lim-a)/b;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v)}if(t0>=t1)return;
@@ -341,14 +330,14 @@ const TREES=(()=>{let sd=7331;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  for(const[fx,fz,fr]of forests)for(let x=fx-fr;x<=fx+fr;x+=1.9)for(let z=fz-fr;z<=fz+fr;z+=1.9){const tx=x+(r()-.5)*1.4,tz=z+(r()-.5)*1.4,d=Math.hypot(tx-fx,tz-fz);if(d>fr-.4||Math.abs(tx)>HW-1||Math.abs(tz)>HW-1)continue;if(rivD(tx,tz)<4||Math.hypot(Math.abs(tx)-80.5,Math.abs(tz)-79.5)<2.2)continue;if(d>fr*.8&&r()<.45)continue;P.push([tx,tz,.75+r()*.6,r()*6.28])}
  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),out=[];
  const tg=new THREE.CylinderGeometry(.05,.08,VUH?.55:LEAF?.3:1.0,5);tg.translate(0,VUH?.27:LEAF?.15:.5,0);const tm=new THREE.MeshPhongMaterial({color:0x3a4a30,flatShading:true});
- let cg,cm;if(VUH){cg=new THREE.IcosahedronGeometry(.5,0);cg.scale(1,.75,1);cg.translate(0,.85,0);cm=new THREE.MeshPhongMaterial({color:0x2f8a2f,flatShading:true,shininess:0,emissive:0x0a250a})}else if(LEAF){cg=new THREE.ConeGeometry(.42,1.25,6);cg.translate(0,.77,0);cm=new THREE.MeshPhongMaterial({color:0x2f9a2f,flatShading:true,shininess:0,emissive:0x0a2a0a})}
+ let cg,cm;if(VUH){cg=MY?new THREE.OctahedronGeometry(.56,0):new THREE.IcosahedronGeometry(.5,0);cg.scale(1,.75,1);cg.translate(0,.85,0);cm=new THREE.MeshPhongMaterial({color:0x2f8a2f,flatShading:true,shininess:0,emissive:0x0a250a})}else if(LEAF){cg=new THREE.ConeGeometry(.42,1.25,6);cg.translate(0,.77,0);cm=new THREE.MeshPhongMaterial({color:0x2f9a2f,flatShading:true,shininess:0,emissive:0x0a2a0a})}
  else{cg=new THREE.IcosahedronGeometry(.42,0);cg.scale(1,1.2,1);cg.translate(0,.95,0);cm=new THREE.MeshBasicMaterial({color:0x2f9a2f,wireframe:true,transparent:true,opacity:.55})}
- const TT=MY?80:40,B=new Map();if(MY)for(let i=P.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[P[i],P[j]]=[P[j],P[i]]}// shuffled, so a thinned patch stays even
+ const TT=MY?80:40,B=new Map();for(let i=P.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[P[i],P[j]]=[P[j],P[i]]}// shuffled, so a thinned patch stays even
  for(const p of P){const k=Math.floor((p[0]+HW)/TT)+'_'+Math.floor((p[1]+HW)/TT);(B.get(k)||B.set(k,[]).get(k)).push(p)}
  for(const L of B.values()){const c=new THREE.Vector3();let y0=1e9,y1=-1e9;for(const[x,z]of L){const y=h0At(x,z);c.x+=x/L.length;c.z+=z/L.length;y0=Math.min(y0,y);y1=Math.max(y1,y)}c.y=(y0+y1)/2+.5;let R=0;for(const[x,z]of L)R=Math.max(R,Math.hypot(x-c.x,z-c.z));R=Math.hypot(R+1,(y1-y0)/2+1.5);
   const T={c,r:R};for(const[g0,m,nm]of[[cg,cm,'top'],[tg,tm,'trunk']]){const g=new THREE.BufferGeometry();g.index=g0.index;for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);g.boundingSphere=new THREE.Sphere(c.clone(),R);const I=new THREE.InstancedMesh(g,m,L.length);L.forEach(([x,z,k,a],i)=>{Q.setFromAxisAngle(Y,a);S.set(k,k,k);V.set(x,h0At(x,z)-.03,z);M.compose(V,Q,S);I.setMatrixAt(i,M)});I.raycast=()=>{};I.frustumCulled=true;scene.add(I);T[nm]=I}T.n=L.length;out.push(T)}
  return{tiles:out,n:P.length}})();
-const BLDG=(()=>{const P=[];for(let k=0;k<MAPC*MAPC;k++)if(MB[k])P.push(k);const g=new THREE.BoxGeometry(1,1,1);g.translate(0,.5,0);
+const BLDG=(()=>{const P=[];for(let k=0;k<MAPC*MAPC;k++)if(MB[k])P.push(k);const g=new THREE.BoxGeometry(1,1,1);g.translate(0,.5,0);{const ix=[...g.index.array];ix.splice(18,6);g.setIndex(ix)}if(MY){let q=5;for(let i=P.length-1;i>0;i--){q=q*16807%2147483647;const j=q%(i+1);[P[i],P[j]]=[P[j],P[i]]}}
  const BH0=new Float32Array(BH),DM=new Float32Array(P.length);P.forEach((k,i)=>DM[i]=RUB[k]?.7:.12);const dA=new THREE.InstancedBufferAttribute(DM,1);g.setAttribute('aDmg',dA);g.setAttribute('aOff',new THREE.InstancedBufferAttribute(new Float32Array(P.length),1));
  const gq=new THREE.BoxGeometry(1,1,1);gq.translate(0,.5,0);const QN=Math.min(P.length,3000),DMq=new Float32Array(QN*4),dAq=new THREE.InstancedBufferAttribute(DMq,1),OFq=new Float32Array(QN*4),oAq=new THREE.InstancedBufferAttribute(OFq,1);gq.setAttribute('aDmg',dAq);gq.setAttribute('aOff',oAq);const ST=new Map();
  const m=new THREE.MeshPhongMaterial({color:0x5f6f5f,flatShading:true,shininess:0});
@@ -360,7 +349,7 @@ const BLDG=(()=>{const P=[];for(let k=0;k<MAPC*MAPC;k++)if(MB[k])P.push(k);const
  bw=modelMatrix*bw;vWP=bw.xyz;vON=normal;vDmg=aDmg;vOff=aOff;vDist=-mvPosition.z;`);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vON;varying float vDmg;varying float vDist;varying float vBase;varying float vOff;\nfloat hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\nfloat pock(vec2 p,float sc,float dn){vec2 g=p/sc,id=floor(g),o=fract(g)-.5;float h=hh(id);o-=(vec2(hh(id+3.1),hh(id+7.7))-.5)*.4;return step(h,dn)*(1.-smoothstep(.12+.15*fract(h*37.),.32+.15*fract(h*37.),length(o)));}').replace('#include <color_fragment>',`#include <color_fragment>
   float side=1.0-step(.5,abs(vON.y)),hc=abs(vON.x)>.5?vWP.z:vWP.x,ly=vWP.y-vBase+vOff,near=1.0-smoothstep(20.0,55.0,vDist);
-  if(side>.5&&vDmg<.6&&ly>.02){float tx=hc/.3,ty=ly/.3,fl=floor(ty);vec2 f=fract(vec2(tx,ty));float bt=floor(tx);
+  if(side>.5&&vDmg<.6&&ly>.02&&vDist<56.){float tx=hc/.3,ty=ly/.3,fl=floor(ty);vec2 f=fract(vec2(tx,ty));float bt=floor(tx);
    float isDoor=(1.0-step(.5,fl))*step(2.5,mod(bt+floor(vWP.x*3.7+vWP.z*1.3),4.0));
    float win=(1.0-isDoor)*step(.27,f.x)*step(f.x,.73)*step(.38,f.y)*step(f.y,.82);
    float door=isDoor*step(.32,f.x)*step(f.x,.68)*step(f.y,.78);
@@ -442,7 +431,7 @@ if(MY){// ---- Myawaddy: AH1, the Moei, landmarks and labels. Landmarks are symb
   church:o=>{box(o,2.4,1.4,4);const q=gable(2.6,1.1,4);solid(o,q,0,1.4,0);box(o,.9,2.8,.9,0,0,-2);box(o,.18,1.1,.18,0,2.8,-2);box(o,.7,.18,.18,0,3.4,-2)}};
 
  const AH=M.AH.map(sh);for(const L of AH)ribbon(L,1.5,0xffc83d,.2);
- {const v=[],q=[[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]];for(let j=0;j<1000;j++)for(let i=0;i<400;i++)if(MYD.b[j*400+i]&16)for(const[a,b]of q){const x=i-200+a,z=j-500+b;v.push(x,y(x,z)+.03,z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x1d8a96,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));G.add(m)}
+ {const v=[],q=[[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]];for(let j=0;j<1000;j++)for(let i=0;i<400;i++)if(MYD.b[j*400+i]&16)for(const[a,b]of q){const x=i-200+a,z=j-500+b;v.push(x,y(x,z)+.22,z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x1d8a96,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));G.add(m)}
  const pin=[],LB=[];const tag=(t,x,z,up,rank,c)=>{const cv=document.createElement('canvas'),q=cv.getContext('2d'),f='600 34px Inter,Arial,sans-serif',ah=t==='AH1';q.font=f;cv.width=Math.ceil(q.measureText(t).width)+26;cv.height=50;q.fillStyle=ah?'#0b5a2b':'rgba(0,0,0,.72)';q.fillRect(0,0,cv.width,50);q.strokeStyle=q.fillStyle=c||'#fff';q.lineWidth=ah?5:2;q.strokeRect(2,2,cv.width-4,46);q.font=f;q.textBaseline='middle';q.fillText(t,13,27);
   const tx=new THREE.CanvasTexture(cv);tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthTest:false,sizeAttenuation:false}));m.center.set(.5,0);m.scale.set(.021*cv.width/50,.021,1);m.position.set(x,y(x,z)+up,z);m.renderOrder=8;m.raycast=()=>{};m.visible=false;scene.add(m);LB.push({m,rank,w:.021*cv.width/50,p:new THREE.Vector3()})};
  for(const[n,t,x,z0,rk]of M.LM){const z=z0-500,o=new THREE.Group();o.position.set(x,y(x,z)+.05,z);KIT[t](o);if(t==='bridge'||t==='gate'){const A=AH.flat().map(q=>[q[0],q[1],Math.hypot(q[0]-x,q[1]-z)]).sort((u,v)=>u[2]-v[2]),a=A[0],b=A.find(q=>q[2]>9);if(t==='bridge'){const e=A.filter(q=>q[2]<40).sort((u,v)=>u[1]-v[1])[0];o.position.set(e[0],y(e[0],e[1])+.05,e[1])}o.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0])+(t==='gate'?Math.PI/2:0)}G.add(o);const up=t==='croc'?6:rk===1?9:6.5;pin.push(x,y(x,z)+2.5,z,x,y(x,z)+up,z);tag(n,x,z,up,rk)}
@@ -457,8 +446,9 @@ const PITD=new Uint8Array(CN*CN),PITTEX=new THREE.DataTexture(PITD,CN,CN,THREE.L
 function pitCut(mat,key){mat.customProgramCacheKey=()=>key;mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,PITU);
  sh.vertexShader='varying vec2 vPW;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vPW=(modelMatrix*vec4(transformed,1.0)).xz;');
  sh.fragmentShader='varying vec2 vPW;uniform sampler2D pitTex;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(texture2D(pitTex,(vPW+'+HW.toFixed(1)+')/'+MW.toFixed(1)+').r>0.5)discard;')}}
-pitCut(terrain.material,'terrPit');
-const wireMat=new THREE.LineBasicMaterial({color:0x2fbf2f,transparent:true,opacity:0.3});pitCut(wireMat,'wirePit');{const f=wireMat.onBeforeCompile;wireMat.onBeforeCompile=sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.y+=.02;')}}for(const t of TILES){const l=new THREE.LineSegments(t.w,wireMat);l.raycast=()=>{};scene.add(l)}
+pitCut(terrain.material,'terrPit2');const GRO={value:.3};{const f=terrain.material.onBeforeCompile;terrain.material.onBeforeCompile=sh=>{f(sh);sh.uniforms.gridO=GRO;sh.fragmentShader='uniform float gridO;\n'+sh.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+ vec2 gw=max(fwidth(vPW),vec2(1e-5)),gs=exp2(max(vec2(0.),ceil(log2(gw*6.))));vec2 gl=1.-clamp(abs(fract(vPW/gs-.5)-.5)*gs/gw,0.,1.);gl*=1.-smoothstep(vec2(16.),vec2(64.),gs);gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.184,.749,.184),gridO*max(gl.x,gl.y));`)}}
+const wireMat=new THREE.LineBasicMaterial({color:0x2fbf2f,transparent:true,opacity:0.3});
 if(CD){// Cadillac is cut out at the outer ring of buildings: ground and wire are clipped to that edge and sit on a thin base, like a sand table
  renderer.localClippingEnabled=true;const CLIP=[new THREE.Plane(new THREE.Vector3(1,0,0),-PLAY.x0),new THREE.Plane(new THREE.Vector3(-1,0,0),PLAY.x1),new THREE.Plane(new THREE.Vector3(0,0,1),-PLAY.z0),new THREE.Plane(new THREE.Vector3(0,0,-1),PLAY.z1)];
  terrain.material.clippingPlanes=CLIP;wireMat.clippingPlanes=CLIP;
@@ -517,7 +507,7 @@ function buildTunnels(){if(TUNG){scene.remove(TUNG);TUNG.traverse(o=>{if(o.geome
 const tunTrace=new THREE.LineBasicMaterial({color:0xffe95a,transparent:true,opacity:.7,depthTest:false}),tunPort=new THREE.LineBasicMaterial({color:0xffe95a,transparent:true,depthTest:false}),
  tunDashA=new THREE.MeshBasicMaterial({color:0xffe95a,side:THREE.DoubleSide,transparent:true,depthTest:false,depthWrite:false}),tunDashB=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.DoubleSide,transparent:true,opacity:.8,depthTest:false,depthWrite:false});
 let uAuto=false;
-function setUview(v){uview=v;const m=terrain.material;m.transparent=v;m.opacity=v?.28:1;m.depthWrite=!v;m.needsUpdate=true;wireMat.opacity=v?.12:.3;$('bUnder').classList.toggle('on',v)}
+function setUview(v){uview=v;const m=terrain.material;m.transparent=v;m.opacity=v?.28:1;m.depthWrite=!v;m.needsUpdate=true;GRO.value=v?.12:.3;$('bUnder').classList.toggle('on',v)}
 let geoDirty=false;
 
 const grid=new THREE.GridHelper(W,W/10,0x9a9a9a,0x9a9a9a);grid.position.y=GY;grid.material.transparent=true;grid.material.opacity=0.45;if(!MY)scene.add(grid);
@@ -640,7 +630,7 @@ function recSample(){const S=[Math.round(clock)];for(const u of units){if(!u.ali
 function recKill(t,src){if(!REC.on)return;recUnit(t);const k=src&&src.side!=null&&src.id!=null?src:src&&src.src&&src.src.id!=null?src.src:null;if(k)recUnit(k);REC.kill.push([Math.round(clock),t.id,k?k.id:-1,k?Math.round(Math.hypot(k.x-t.x,k.z-t.z)):-1,t.ent?1:0,t.T.dig?digLvl(t):0,Math.round(t.x),Math.round(t.z)])}
 function recOrder(op,u,a){if(!REC.on||u.side!==0||REC.ord.length>3000)return;recUnit(u);let p=null;if(Array.isArray(a)&&typeof a[0]==='number'&&typeof a[1]==='number'&&a.length>=2&&Math.abs(a[0])<300)p=[Math.round(a[0]),Math.round(a[1])];REC.ord.push([Math.round(clock),op,u.id,p])}
 async function recSend(final){if(!REC.on)return;const lost=s=>Object.entries(REC.u).filter(([id,[t,sd]])=>sd===s&&t!=='M'&&!units.some(u=>u.id==id&&u.alive)).length;
- const sum={v:1,map:MAPID,diff:DIFF,mis:MISSION,plan:REC.plan||'',lay:REC.lay||'',flet:REC.flet||null,ld:REC.ld??null,sap:sapOn?1:0,res:REC.res||(final?'quit':'live'),dur:Math.round(clock),fps:PF.cnt?Math.round(1000*PF.cnt/PF.sum):0,rs:+PF.r.toFixed(2),px:innerWidth+'x'+innerHeight+'@'+PXR,l0:lost(0),l1:lost(1)};
+ const sum={v:1,map:MAPID,diff:DIFF,mis:MISSION,plan:REC.plan||'',lay:REC.lay||'',flet:REC.flet||null,ld:REC.ld??null,sap:sapOn?1:0,res:REC.res||(final?'quit':'live'),dur:Math.round(clock),fps:PF.cnt?Math.round(1000*PF.cnt/PF.sum):0,rs:+PF.r.toFixed(2),ql:PF.q,pf:PF.hist,gpu:GPUN,calls:renderer.info.render.calls,tri:renderer.info.render.triangles,px:innerWidth+'x'+innerHeight+'@'+PXR,l0:lost(0),l1:lost(1)};
  const body=JSON.stringify({sum,at:REC.t0,u:REC.u,smp:REC.smp,kill:REC.kill,ord:REC.ord,ph:REC.ph,cm:REC.cm});
  try{await fetch(FAM.url+'/rec/'+REC.id,{method:'PUT',headers:{'Content-Type':'application/json'},body,keepalive:final&&body.length<60000})}catch(e){}}
 addEventListener('pagehide',()=>{if(REC.on&&!over&&!REC.res)recSend(true)});
@@ -1091,7 +1081,7 @@ function rhAt(x,z){const fx=cl((x+W/2)/CS,0,N-.001),fz=cl((z+W/2)/CS,0,N-.001),i
 function getPit(ci,cj,mk){const k=ci*CK+cj;let c=CPITS.get(k);if(!c&&mk){const[x,z]=cellC(ci,cj),i0=Math.round((x+W/2)/CS),j0=Math.round((z+W/2)/CS),kk=idx(i0,j0);c={ci,cj,x,z,top:PMASK[kk]?HTOP[kk]:H0[kk],depth:0,p:0,floor:0};CPITS.set(k,c)}return c}
 function setPit(c,depth,p){c.depth=Math.max(c.depth,depth);c.p=Math.max(c.p,p);const fl=c.top-c.depth*c.p;if(Math.abs(fl-c.floor)<.01&&c.grp)return;c.floor=fl;if(c.slots!=null){pitBuild(c);return}
  const i0=Math.round((c.x+W/2)/CS),j0=Math.round((c.z+W/2)/CS),k=idx(i0,j0);if(!PMASK[k]){PMASK[k]=1;HTOP[k]=H[k]}if(fl<H[k])H[k]=fl;
- if(c.depth*c.p>.06&&!PITD[c.cj*CN+c.ci]){PITD[c.cj*CN+c.ci]=255;PITTEX.needsUpdate=true}gDirty(c.z,1);
+ if(c.depth*c.p>.06&&!PITD[c.cj*CN+c.ci]){PITD[c.cj*CN+c.ci]=255;PITTEX.needsUpdate=true}gDirty(c.x,c.z,1);
  pitBuild(c);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=CPITS.get((c.ci+a)*CK+c.cj+b);if(n)pitBuild(n)}}
 function pitBuild(c){if(c.grp){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose()})}if(c.slots!=null){c.grp=null;slotBuild(c);return}if(c.depth*c.p<=.06){c.grp=null;return}
  const x0=c.x-.5,x1=c.x+.5,z0=c.z-.5,z1=c.z+.5,fl=c.floor,wp=[],lp=[],S=3;
@@ -1138,7 +1128,7 @@ function buildDugout(c,side,yaw){const fx=Math.round(Math.sin(yaw)),fz=Math.roun
 const MARKS=[],markGeo=new THREE.CircleGeometry(.05,8),markRim=new THREE.RingGeometry(.05,.085,10),markMat=new THREE.MeshBasicMaterial({color:0x020802,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),rimMat=new THREE.MeshBasicMaterial({color:0x4a8a3a,transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
 function mark(x,z){if(MP&&!GST)NET.ev.push(['mk',+x.toFixed(2),+z.toFixed(2)]);const g=new THREE.Group(),a=new THREE.Mesh(markGeo,markMat),b=new THREE.Mesh(markRim,rimMat);a.rotation.x=b.rotation.x=-Math.PI/2;g.add(a,b);g.position.set(x,hAt(x,z)+.015,z);scene.add(g);MARKS.push(g);if(MARKS.length>600)scene.remove(MARKS.shift())}
 function crater(x,z,r,dp,force){if(r<2){if(!GST||force==='net')mark(x,z);return}if(GST)return;{r=Math.max(.32,r*.35);dp*=.8}const near=force?[]:units.filter(u=>u.alive&&!u.T.air&&!u.under&&Math.hypot(u.x-x,u.z-z)<r+u.T.rad+.5);const i0=cl(Math.floor((x-r+W/2)/CS),0,N),i1=cl(Math.ceil((x+r+W/2)/CS),0,N),j0=cl(Math.floor((z-r+W/2)/CS),0,N),j1=cl(Math.ceil((z+r+W/2)/CS),0,N);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(-W/2+i*CS-x,-W/2+j*CS-z);if(d<r&&!near.some(u=>Math.hypot(-W/2+i*CS-u.x,-W/2+j*CS-u.z)<u.T.rad+.4))H[idx(i,j)]-=r===.36?(d<.26?dp:dp*.25):dp*(1-d/r)}gDirty(z,8)}
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=Math.hypot(-W/2+i*CS-x,-W/2+j*CS-z);if(d<r&&!near.some(u=>Math.hypot(-W/2+i*CS-u.x,-W/2+j*CS-u.z)<u.T.rad+.4))H[idx(i,j)]-=r===.36?(d<.26?dp:dp*.25):dp*(1-d/r)}gDirty(x,z,8)}
 
 function cellTaken(u,k){for(const o of units){if(o===u||!o.alive||o.T.air||o.under||o.side!==u.side)continue;if(cKey(o.x,o.z)===k&&!o.goal)return true;if(o.goal&&cKey(o.goal[0],o.goal[1])===k)return true}return false}
 function pickCell(u,x,z){let[ci,cj]=cellOf(x,z);if(!getPit(ci,cj)){let b=null,bd=1.25;for(const c of CPITS.values()){if(c.p<.5)continue;const d=Math.hypot(c.x-x,c.z-z);if(d<bd&&!cellTaken(u,c.ci*CK+c.cj)){bd=d;b=c}}if(b){ci=b.ci;cj=b.cj}}
@@ -1771,11 +1761,16 @@ function focusOn(u){if(!u)return;camGoal={u,dist:Math.max(5,u.T.rad*10),t:0}}
 function camStep(dt){if(!camGoal)return;const u=camGoal.u;if(!u.alive||(u.side===0&&!sel.has(u))){camGoal=null;return}const k=Math.min(1,dt*4),ug=!!u.under;if(ug!==camGoal.ug){camGoal.ug=ug;camGoal.t=0}tgt.x+=(u.x-tgt.x)*k;tgt.z+=(u.z-tgt.z)*k;if(camGoal.t<1.5){dist+=((ug?2.2:camGoal.dist)-dist)*k;pitch+=((ug?.07:.45)-pitch)*k}camGoal.t+=dt}
 let POV=null;function povOn(u){POV={u};yaw=u.yaw+Math.PI;pitch=.02;$('bZoom').textContent='Exit unit view C'}function povOff(){if(!POV)return;POV=null;pitch=.45;$('bZoom').textContent='Zoom to unit C'}
 function placeCam(){if(POV){const u=POV.u;if(!u.alive||!sel.has(u)){povOff()}else{const fx=-Math.sin(yaw),fz=-Math.cos(yaw),ey=(u.under?floorAt(u.x,u.z)+.12:Math.max(u.fy(),h0At(u.x,u.z)))+(u.T.veh?u.T.h*.9:.17),ex=u.x+fx*.05,ez=u.z+fz*.05;u.mesh.visible=false;u.icon.sp.visible=false;u.drop.visible=false;if(u.ub)for(const m of u.ub)m.visible=false;tgt.set(u.x,ey,u.z);camera.near=.01;camera.updateProjectionMatrix();camera.position.set(ex,ey,ez);camera.lookAt(ex+fx*10,ey+(pitch-.02)*-6,ez+fz*10);return}}{const nn=cl(dist*.03,.05,.5);if(Math.abs(camera.near-nn)>.01){camera.near=nn;camera.updateProjectionMatrix()}}const wOn=MP&&Object.keys(WORLD.names).length>0;for(const l of WGRID)l.visible=wOn;for(const l of WLAB)l.visible=wOn&&dist>60&&pitch>.3;{const cu=camGoal&&camGoal.u.under&&camGoal.u,gy=cu?floorAt(cu.x,cu.z)+.12+(uview?3.5:0):hAt(cl(tgt.x,-HW+.1,HW-.1),cl(tgt.z,-HW+.1,HW-.1));tgt.y+=(gy-(uview?3.5:0)-tgt.y)*.15}camera.position.set(tgt.x+dist*Math.cos(pitch)*Math.sin(yaw),tgt.y+dist*Math.sin(pitch),tgt.z+dist*Math.cos(pitch)*Math.cos(yaw));camera.lookAt(tgt)}
-// Resolution follows the machine: if frames run slow it is lowered a step (to 55% at least), and raised again when there is room to spare
-const PXR=Math.min(devicePixelRatio,2),PF={r:1,cap:1,n:0,t:0,ok:0,sum:0,cnt:0};
-function perfStep(ms){if(document.hidden||ms>400||window.__sim)return;PF.sum+=ms;PF.cnt++;PF.n++;PF.t+=ms;if(PF.t<1500)return;const a=PF.t/PF.n;PF.n=PF.t=0;let q=PF.r;
- if(a>23&&PF.r>.55){PF.cap=Math.min(PF.cap,PF.r);q=Math.max(.55,PF.r*(a>40?.75:.87));PF.ok=0}else if(a<17.6&&PF.r<1){if(++PF.ok>=6){PF.ok=0;q=Math.min(1,PF.r*1.1);if(q>=PF.cap-.01&&PF.cap<1){q=PF.r;PF.cap=Math.min(1,PF.cap+.04)}}}else PF.ok=0;
- if(Math.abs(q-PF.r)>.005){PF.r=q;renderer.setPixelRatio(PXR*q)}}
+// Drawing effort follows the machine: detail is cut first; resolution is cut only if that really makes frames faster, and put back if it does not
+const GPUN=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)).slice(0,80)+' cores '+(navigator.hardwareConcurrency||0)+' mem '+(navigator.deviceMemory||0)}catch(e){return''}})();
+const PXR=Math.min(devicePixelRatio,2),PF={r:1,q:0,n:0,t:0,ok:0,skip:2,try0:0,lock:false,sum:0,cnt:0,hist:[]};
+{let q=LOWA?(MY?3:1):0;try{const v=localStorage.getItem('dt-ql-'+MAPID);if(v!=null)q=+v}catch(e){}QL=PF.q=Math.max(0,Math.min(3,q))}
+function setQ(q){QL=PF.q=q;PF.skip=1;PF.ok=0;try{localStorage.setItem('dt-ql-'+MAPID,q)}catch(e){}}
+function setR(r){PF.r=r;PF.skip=1;renderer.setPixelRatio(PXR*r)}
+function perfStep(ms){if(document.hidden||ms>1500||window.__sim)return;PF.n++;PF.t+=ms;if(PF.t<1500)return;const a=PF.t/PF.n;PF.n=PF.t=0;if(PF.skip>0){PF.skip--;return}PF.sum+=a;PF.cnt++;if(PF.hist.length<60)PF.hist.push([Math.round(a),PF.q,+PF.r.toFixed(2)]);
+ if(PF.try0){const g=a<PF.try0*.88;PF.try0=0;if(!g){PF.lock=true;setR(Math.min(1,PF.r/.8));return}}
+ if(a>27){PF.ok=0;if(PF.q<3){PF.floor=PF.q+1;setQ(PF.q+1)}else if(!PF.lock&&PF.r>.65){PF.try0=a;setR(PF.r*.8)}}
+ else if(a<18.5){if(++PF.ok>=8){PF.ok=0;if(PF.r<1)setR(Math.min(1,PF.r/.8));else if(PF.q>(PF.floor||0))setQ(PF.q-1)}}else PF.ok=0}
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 const cvs=renderer.domElement;cvs.addEventListener('contextmenu',e=>e.preventDefault());
@@ -2060,7 +2055,7 @@ function loop(now){const dt=Math.min(.15,(now-last)/1000);if(started)perfStep(no
  if(TUNDIRTY||tunnels.some(tn=>tn.side===0&&tn.dirty)){TUNDIRTY=false;buildTunnels()}
  for(const tn of tunnels)tn.dirty=false;
  for(const u of units)if(u.alive&&u.side===0&&u.tunTo){if(!u.headM){u.headM=new THREE.Mesh(new THREE.RingGeometry(.6,.8,20),new THREE.MeshBasicMaterial({color:0xffe95a,side:THREE.DoubleSide,transparent:true,depthTest:false}));u.headM.renderOrder=9;u.headM.rotation.x=-Math.PI/2;scene.add(u.headM)}u.headM.visible=true;u.headM.position.set(u.x,hAt(u.x,u.z)+.35,u.z);u.headM.scale.setScalar(1+.4*Math.sin(now/150));u.headM.material.opacity=.6+.4*Math.sin(now/150)}else if(u.headM)u.headM.visible=false;
- for(const u of units){if(!u.alive)continue;const show=u.side===0||vis[0].has(u);u.mesh.visible=show&&(!u.under||u.side===0)&&!u.cpDug&&!u.inRub;u.icon.sp.visible=show;u.drop.visible=show&&!u.under;u.icon.sp.material.opacity=u.under?.55:1;if(!show)continue;
+ for(const u of units){if(!u.alive)continue;const show=u.side===0||vis[0].has(u);u.mesh.visible=show&&(!u.under||u.side===0)&&!u.cpDug&&!u.inRub&&(u.x-camera.position.x)**2+(u.z-camera.position.z)**2+camera.position.y**2*.6<QU[QL]**2;u.icon.sp.visible=show;u.drop.visible=show&&!u.under;u.icon.sp.material.opacity=u.under?.55:1;if(!show)continue;
   let y=u.under?floorAt(u.x,u.z):u.shelter?floorAt(u.x,u.z):u.fy();{const pc=INF.includes(u.t)&&!u.under&&getPit(...cellOf(u.x,u.z));if(pc&&pc.slots!=null){y=u.fy()-.14*Math.min(1,pc.p);if(u.mesh.userData.tube)u.mesh.userData.tube.position.y=.14*Math.min(1,pc.p);if(pc.camoG){const cm=!!u.camo&&u.ent;pc.camoG.visible=cm;for(const b of pc.berms)b.material=bermM[cm?1:0];for(const v of pc.covs)v.material=covM[cm?1:0]}}}const rc=u.recoil?u.recoil*1.6:0,fp=FOOT[u.t];
   if(fp&&!u.under&&!u.ent&&!bridgeAt(u.x,u.z)){const sn=Math.sin(u.yaw),cs=Math.cos(u.yaw),[L,Wd]=fp,hh=(dx,dz)=>hAt(cl(u.x+dx,-HW,HW),cl(u.z+dz,-HW,HW)),hf=hh(sn*L,cs*L),hb=hh(-sn*L,-cs*L),hr=hh(cs*Wd,-sn*Wd),hl=hh(-cs*Wd,sn*Wd);
    const ty=Math.max(y,(hf+hb)/2,(hl+hr)/2),tp=-Math.atan2(hf-hb,2*L),tr=Math.atan2(hr-hl,2*Wd),k=Math.min(1,dt*9);u.ry=u.ry==null?ty:u.ry+(ty-u.ry)*k;u.rp=(u.rp||0)+(tp-(u.rp||0))*k;u.rr=(u.rr||0)+(tr-(u.rr||0))*k;y=Math.max(u.ry,y)}else{u.ry=null;u.rp=0;u.rr=0}
