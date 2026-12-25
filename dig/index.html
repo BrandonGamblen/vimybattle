@@ -1150,9 +1150,19 @@ const sLast={};
 const LOWA=/CrOS/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4,MAXV=LOWA?14:28;let VOICES=0;
 function vTake(ms){if(VOICES>=MAXV)return false;VOICES++;setTimeout(()=>{VOICES=Math.max(0,VOICES-1)},ms||1400);return true}
 function audioWake(){if(AC&&sndOn&&AC.state!=='running'&&AC.state!=='closed')AC.resume().catch(()=>{})}
+// Rebuild the whole audio output. Needed when the sound device changes under the game (Bluetooth earbuds taken by a phone call,
+// unplugged headphones): the browser can go on reporting 'running' while the old output plays to nowhere.
+let acLoaded=false,acAt=0,acClk=-1,acBad=0,acAway=0;
+function audioReset(why){const now=performance.now();if(!AC||now-acAt<3000)return;acAt=now;const old=AC;old.onstatechange=null;AC=null;master=null;REV=null;buzz=null;VOICES=0;vBusy=0;for(const k in sLast)delete sLast[k];acClk=-1;acBad=0;
+ try{old.close().catch(()=>{})}catch(e){}initAudio();audioWake();console.info('audio rebuilt: '+why)}
+// stuck: asleep, or 'running' with a clock that does not move, for 4 checks in a row
+setInterval(()=>{if(!AC||!sndOn||document.hidden){acBad=0;return}const t=AC.currentTime;acBad=t===acClk?acBad+1:0;acClk=t;if(acBad>=4&&performance.now()-acAt>15000)audioReset('stalled')},1000);
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){let dt=0;navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(dt);dt=setTimeout(()=>audioReset('device changed'),800)})}
+// back in the game window after 10 s or more elsewhere
+addEventListener('blur',()=>{acAway=performance.now()});addEventListener('focus',()=>{if(acAway&&performance.now()-acAway>10000)audioReset('window focus');acAway=0});
 setInterval(audioWake,1000);addEventListener('pointerdown',audioWake,true);addEventListener('keydown',audioWake,true);document.addEventListener('visibilitychange',()=>{if(!document.hidden)audioWake()});
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:LOWA?'playback':'interactive'});AC.onstatechange=()=>setTimeout(audioWake,200);master=AC.createGain();master.gain.value=sndOn?vol:0;const cmp=AC.createDynamicsCompressor();cmp.threshold.value=-16;cmp.ratio.value=4;cmp.attack.value=.003;cmp.release.value=.25;master.connect(cmp);cmp.connect(AC.destination);const n=AC.sampleRate;NB=AC.createBuffer(1,n,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
- const L=Math.floor(AC.sampleRate*(LOWA?1.1:2.6)),ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<L;i++){const t=i/AC.sampleRate;a[i]=(Math.random()*2-1)*Math.exp(-t*2.4)*(t<.03?t/.03:1)}}REV=AC.createConvolver();REV.buffer=ir;const rg=AC.createGain();rg.gain.value=.45;REV.connect(rg);rg.connect(master);prewarm();loadSamples();loadVox()}catch(e){AC=null}}
+ const L=Math.floor(AC.sampleRate*(LOWA?1.1:2.6)),ir=AC.createBuffer(2,L,AC.sampleRate);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<L;i++){const t=i/AC.sampleRate;a[i]=(Math.random()*2-1)*Math.exp(-t*2.4)*(t<.03?t/.03:1)}}REV=AC.createConvolver();REV.buffer=ir;const rg=AC.createGain();rg.gain.value=.45;REV.connect(rg);rg.connect(master);if(!acLoaded){acLoaded=true;prewarm();loadSamples();loadVox()}}catch(e){AC=null}}
 const _sv=new THREE.Vector3();
 function place(x,z){if(x==null)return{v:1,p:0};const d=Math.hypot(x-tgt.x,z-tgt.z),v=1/(1+(d/(dist*.55))**2);_sv.set(x,hAt(cl(x,-HW,HW),cl(z,-HW,HW)),z).project(camera);return{v,p:cl(_sv.x,-1,1)*.8}}
 function out(x,z,vol){const{v,p}=place(x,z);if(vol*v<.004||!vTake())return{g:null,peak:0};const g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null;g.gain.value=0;if(pn){pn.pan.value=p;g.connect(pn);pn.connect(master)}else g.connect(master);return{g,peak:vol*v}}
@@ -1673,7 +1683,7 @@ if(BOB){$('famSave').onclick=()=>famSave('button');$('famLeave').onclick=()=>{fa
  addEventListener('pagehide',()=>famSave('leave'));$('famTl').textContent='Bob Lake · '+(BOBT?WORLD.cols[BOBT[0]]+(BOBT[1]+1)+' (yours)':'look only');
  setTimeout(async()=>{PNAME=($('mpName').value||'').trim();beginGame();famUI('Connecting…');await famInit()},400)}
 $('bStart').onclick=()=>{if(!nameOK()){$('mpName').focus();return}PNAME=$('mpName').value.trim();beginGame()};$('bTut').onclick=()=>{TUT=true;$('bStart').onclick()};
-function togSnd(){sndOn=!sndOn;initAudio();if(master)master.gain.value=sndOn?vol:0;$('bSnd').classList.toggle('on',sndOn);try{localStorage.setItem('dt-snd',sndOn?'1':'0')}catch(e){}}
+function togSnd(){sndOn=!sndOn;if(sndOn)audioReset('sound switched on');initAudio();if(master)master.gain.value=sndOn?vol:0;$('bSnd').classList.toggle('on',sndOn);try{localStorage.setItem('dt-snd',sndOn?'1':'0')}catch(e){}}
 function togglePause(){if(over||!started||MP)return;paused=!paused;$('bPause').textContent=paused?'Resume':'Pause';const b=$('bPP');if(b){b.textContent=paused?'▶':'⏸';b.title=paused?'Resume (Space)':'Pause (Space)'}}
 $('sndRows').innerHTML=SCATS.map(([k,l])=>'<label class="row"><span>'+l+'</span><select id="sd-'+k+'"><option value="real">Realistic</option><option value="classic">Classic</option><option value="off">Off</option></select></label>').join('');
 for(const[k]of SCATS){const el=$('sd-'+k);el.value=SND[k];el.onchange=()=>{SND[k]=el.value;try{localStorage.setItem('dt-sndset',JSON.stringify(SND))}catch(e){}initAudio();const demo={sonar:'sonar',arms:'rifle',tank:'cannon',at:'at',arty:'arty',mortar:'mortar',whistle:'whistle',expl:'boomMed',charge:'boomHuge',dig:'dig',beacon:'beacon',ui:'ack',static:'static',crash:'pop'}[k];if(k==='voice'){if(SND.voice!=='off')speak(base[0],'Zero, radio check, over.',2,0);if(SND.voice!=='off')speak(units.find(u=>u.call==='Hammer'),'Hammer, wilco, out.',2,0)}else if(demo)sfx(demo,tgt.x,tgt.z)}}
@@ -1769,7 +1779,7 @@ updVis();
 sel.add(units.find(u=>u.side===0&&u.t==='I'));
 document.fonts&&document.fonts.ready.then(()=>{for(const u of units)u.icon.key=''});
 requestAnimationFrame(loop);
-window.__act=act;window.__game={flk:()=>FLK,seen0:()=>[...vis[0]].map(u=>u.id),grid:()=>{const N=200,o={h:[],t:[],b:[]};for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-99.5,z=j-99.5,k=mcell(x,z);o.h.push(+hAt(x,z).toFixed(2));o.t.push(k>=0?MT[k]:0);o.b.push(k>=0?MB[k]:0)}return o},rec:()=>REC,end:(w)=>endGame(w,'test'),vox:()=>({VOXB,toPhr,VOX}),samp:()=>SAMP,snd:()=>({AC,getBuf,VARIANTS}),los,updVis,comms:()=>comms(),crater,route:(u,x,z)=>moveTo(u,x,z),units,startDig,startTunnel,sel,tunnels,cam(x,z,d,p,yw){tgt.set(x,hAt(x,z),z);dist=d;pitch=p;if(yw!==undefined)yaw=yw},get clock(){return clock}};
+window.__act=act;window.__game={aud:()=>({AC,master,buzz,vBusy,n:Object.keys(VOXB).length}),audR:audioReset,flk:()=>FLK,seen0:()=>[...vis[0]].map(u=>u.id),grid:()=>{const N=200,o={h:[],t:[],b:[]};for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=i-99.5,z=j-99.5,k=mcell(x,z);o.h.push(+hAt(x,z).toFixed(2));o.t.push(k>=0?MT[k]:0);o.b.push(k>=0?MB[k]:0)}return o},rec:()=>REC,end:(w)=>endGame(w,'test'),vox:()=>({VOXB,toPhr,VOX}),samp:()=>SAMP,snd:()=>({AC,getBuf,VARIANTS}),los,updVis,comms:()=>comms(),crater,route:(u,x,z)=>moveTo(u,x,z),units,startDig,startTunnel,sel,tunnels,cam(x,z,d,p,yw){tgt.set(x,hAt(x,z),z);dist=d;pitch=p;if(yw!==undefined)yaw=yw},get clock(){return clock}};
 }
 
 };
